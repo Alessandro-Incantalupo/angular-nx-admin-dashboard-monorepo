@@ -1,4 +1,8 @@
 import {
+  ACCOUNT_ROLES,
+  AccountRole,
+} from '@admin-dashboard-nx-monorepo/models';
+import {
   ChangeDetectionStrategy,
   Component,
   input,
@@ -6,6 +10,10 @@ import {
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
+/**
+ * Switches between the three demo accounts. Each button signs in again on the
+ * server, so the role that changes is the one the API checks.
+ */
 @Component({
   selector: 'app-role-selector',
   imports: [TranslocoDirective],
@@ -14,11 +22,8 @@ import { TranslocoDirective } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RoleSelectorComponent {
-  readonly isAuthenticated = input<boolean>(false);
-  readonly isGuest = input<boolean>(true);
-  readonly isUser = input<boolean>(false);
-  readonly isAdmin = input<boolean>(false);
-  readonly whatIsMyRole = output<'admin' | 'user' | 'guest'>();
+  readonly current = input<AccountRole | null>(null);
+  readonly signInAs = output<AccountRole>();
 
-  readonly roles: ['guest', 'user', 'admin'] = ['guest', 'user', 'admin'];
+  readonly roles = ACCOUNT_ROLES;
 }

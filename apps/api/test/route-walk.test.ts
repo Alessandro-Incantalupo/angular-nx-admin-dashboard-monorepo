@@ -6,7 +6,7 @@
  * file: a new route fails here until someone writes down who may call it.
  * The policy below is the "should" column of docs/security.md.
  */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   DEMO_LOGIN,
   ROLES,
@@ -18,16 +18,19 @@ import {
 
 /** Who may call each route, at least. */
 const POLICY: Record<string, Role> = {
-  'GET /': 'anonymous',
-  'POST /auth/login': 'anonymous',
-  'GET /users': 'viewer',
-  'GET /users/stats': 'viewer',
-  'POST /users': 'editor',
-  'PUT /users/:id': 'editor',
-  'DELETE /users/:id': 'admin',
-  'POST /users/reset': 'admin',
-  'GET /ai/status': 'viewer',
-  'POST /ai/run': 'viewer',
+  'GET /api': 'anonymous',
+  'POST /api/auth/login': 'anonymous',
+  'POST /api/auth/demo': 'anonymous',
+  'POST /api/auth/logout': 'anonymous',
+  'GET /api/auth/session': 'anonymous',
+  'GET /api/users': 'viewer',
+  'GET /api/users/stats': 'viewer',
+  'POST /api/users': 'editor',
+  'PUT /api/users/:id': 'editor',
+  'DELETE /api/users/:id': 'admin',
+  'POST /api/users/reset': 'admin',
+  'GET /api/ai/status': 'viewer',
+  'POST /api/ai/run': 'viewer',
 };
 
 const rank = (r: Role) => ROLES.indexOf(r);
@@ -35,17 +38,18 @@ const rank = (r: Role) => ROLES.indexOf(r);
 /** A body each route accepts when the caller is allowed. */
 const BODIES: Record<string, unknown> = {
   // Right credentials: a wrong password answers 401 by design.
-  'POST /auth/login': DEMO_LOGIN,
-  'POST /users': {
+  'POST /api/auth/login': DEMO_LOGIN,
+  'POST /api/auth/demo': { role: 'viewer' },
+  'POST /api/users': {
     name: 'Route Walk',
     email: 'route.walk@example.com',
     role: 'user',
     status: 'active',
   },
-  'PUT /users/:id': { status: 'active' },
-  'POST /users/reset': {},
+  'PUT /api/users/:id': { status: 'active' },
+  'POST /api/users/reset': {},
   // Not a valid run: an allowed caller gets 400 before any model is called.
-  'POST /ai/run': {},
+  'POST /api/ai/run': {},
 };
 
 /**
@@ -58,11 +62,11 @@ const concrete = (method: string, path: string) =>
     method === 'DELETE' ? String(nextDeleteId++) : '10'
   );
 
-/** The same path with its first letter percent-encoded: `/users` → `/%75sers`. */
+/** The path with one letter percent-encoded: `/api/users` → `/api/%75sers`. */
 const escaped = (path: string) =>
   path.replace(
-    /^\/([a-z])/,
-    (_, ch: string) => `/%${ch.charCodeAt(0).toString(16)}`
+    /^\/api\/([a-z])/,
+    (_, ch: string) => `/api/%${ch.charCodeAt(0).toString(16)}`
   );
 
 let t: TestApp;
@@ -70,6 +74,7 @@ let t: TestApp;
 beforeAll(async () => {
   t = await createTestApp();
 });
+afterAll(() => t.close());
 
 describe('route walk', () => {
   it('has a policy for every route the app serves, and no more', () => {
@@ -83,7 +88,7 @@ describe('route walk', () => {
   describe.each(['plain', 'escaped'] as const)('%s path', variant => {
     it.each(cases)('$route as $role', async ({ route, min, role }) => {
       const [method, pattern] = route.split(' ');
-      if (variant === 'escaped' && pattern === '/') return;
+      if (variant === 'escaped' && pattern === '/api') return;
       let path = concrete(method, pattern);
       if (variant === 'escaped') path = escaped(path);
       const body = BODIES[route];

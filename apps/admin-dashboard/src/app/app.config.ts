@@ -12,9 +12,9 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { provideRouter } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
 // import packageJson from '@root/package.json';
-import { authInterceptor } from '@core/interceptors/auth.interceptor';
 import { BaseResponseInterceptor } from '@core/interceptors/base-response.interceptor';
 import { LoadingInterceptor } from '@core/interceptors/loading.interceptor';
+import { sessionEndedInterceptor } from '@core/interceptors/session-ended.interceptor';
 
 import { provideAngularSvgIcon } from 'angular-svg-icon';
 import { providePrimeNG } from 'primeng/config';
@@ -35,7 +35,7 @@ export const appConfig: ApplicationConfig = {
       withXhr(),
       withInterceptors([
         LoadingInterceptor,
-        authInterceptor,
+        sessionEndedInterceptor,
         BaseResponseInterceptor,
       ])
     ),

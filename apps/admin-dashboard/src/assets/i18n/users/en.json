@@ -1,14 +1,13 @@
 {
-    "title": "User List",
-    "loading": "Loading users...",
-    "error": "Failed to load users",
-    "empty": "No users found.",
-    "addUser": "Add User",
-    "hideForm": "Hide Form",
-    "addUserForm": "Add User Form",
-    "reset-demo": "Reset Demo Data",
-    "abilitiesTitle": "User Abilities",
-
+  "title": "User List",
+  "loading": "Loading users...",
+  "error": "Failed to load users",
+  "empty": "No users found.",
+  "addUser": "Add User",
+  "hideForm": "Hide Form",
+  "addUserForm": "Add User Form",
+  "reset-demo": "Reset Demo Data",
+  "abilitiesTitle": "User Abilities",
   "form": {
     "name-placeholder": "Name",
     "email-placeholder": "example@example.com",
@@ -18,21 +17,15 @@
     "reactive": "Reactive",
     "add-user": "Add User"
   },
-
-  "login-button": {
-    "user": "👤 Login as User",
-    "admin": "👑 Login as Admin",
-    "user-mobile": "User Login",
-    "admin-mobile": "Admin Login"
-  },
   "role-selector": {
-      "guest": "Guest",
-      "user": "User",
-      "admin": "Admin"
-    },
-    "stats": {
-      "user-roles-distribution": "User Roles Distribution",
-      "view-stats": "View Statistics",
-      "title": "User Statistics"
-    }
+    "sign-in-as": "Sign in as",
+    "viewer": "Viewer",
+    "editor": "Editor",
+    "admin": "Admin"
+  },
+  "stats": {
+    "user-roles-distribution": "User Roles Distribution",
+    "view-stats": "View Statistics",
+    "title": "User Statistics"
   }
+}

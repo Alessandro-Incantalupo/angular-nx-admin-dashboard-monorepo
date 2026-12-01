@@ -1,11 +1,19 @@
 {
-  // An assets-only Worker: Cloudflare serves the Angular build, no server code.
+  // Cloudflare serves the Angular build; the Worker script only forwards /api/*
+  // to the API, so the browser sees one origin (session cookie first-party, no CORS).
   "name": "angular-admin-dashboard",
+  "main": "./apps/admin-dashboard/worker/index.ts",
   "compatibility_date": "2026-11-20",
   "assets": {
     "directory": "./dist/apps/admin-dashboard/browser",
+    "binding": "ASSETS",
     // Unknown paths get index.html with a 200, so the Angular router handles every route.
     "not_found_handling": "single-page-application",
+    // Only these paths run the script; everything else is a static file.
+    "run_worker_first": ["/api", "/api/*"],
+  },
+  "vars": {
+    "API_ORIGIN": "https://nx-angular-admin-vu22n.ondigitalocean.app",
   },
   "workers_dev": true,
 }

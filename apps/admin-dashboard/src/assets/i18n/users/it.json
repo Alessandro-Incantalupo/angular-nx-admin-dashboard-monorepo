@@ -18,13 +18,14 @@
     "add-user": "Aggiungi Utente"
   },
   "role-selector": {
-      "guest": "👁️ Guest {{mobile}}",
-      "user": "👤 Utente {{mobile}}",
-      "admin": "👑 Admin {{mobile}}"
-    },
-    "stats": {
-      "user-roles-distribution": "Distribuzione Ruoli Utente",
-      "view-stats": "Vedi Statistiche",
-      "title": "Statistiche Utente"
-    }
+    "sign-in-as": "Entra come",
+    "viewer": "Lettore",
+    "editor": "Editor",
+    "admin": "Admin"
+  },
+  "stats": {
+    "user-roles-distribution": "Distribuzione Ruoli Utente",
+    "view-stats": "Vedi Statistiche",
+    "title": "Statistiche Utente"
   }
+}

@@ -4,13 +4,15 @@
       {{ t('users.title') }}
     </h1>
     <div class="flex items-center gap-3">
-      <button
-        class="bg-primary hover:bg-primary/90 focus:ring-primary/50 text-color-foreground transform rounded px-6 py-3 font-medium shadow-md transition-transform hover:scale-105 focus:ring-2"
-        type="button"
-        (click)="userStore.resetDemoData()"
-      >
-        ♻️ {{ t('users.reset-demo') }}
-      </button>
+      @if (authStore.canReset()) {
+        <button
+          class="bg-primary hover:bg-primary/90 focus:ring-primary/50 text-color-foreground transform rounded px-6 py-3 font-medium shadow-md transition-transform hover:scale-105 focus:ring-2"
+          type="button"
+          (click)="userStore.resetDemoData()"
+        >
+          ♻️ {{ t('users.reset-demo') }}
+        </button>
+      }
       <a
         routerLink="stats"
         class="bg-card text-card-foreground hover:bg-muted border-border flex transform items-center gap-2 rounded border px-6 py-3 font-medium shadow-sm transition-transform hover:scale-105"
@@ -34,18 +36,11 @@
     </div>
   </div>
 
-  <app-user-abilities
-    [roleDescription]="authStore.roleDescription()"
-    [isAuthenticated]="authStore.isAuthenticated()"
-    (whatIsMyRole)="quickLogin($event)"
-  />
+  <app-user-abilities [roleDescription]="authStore.roleDescription()" />
 
   <app-role-selector
-    [isAuthenticated]="authStore.isAuthenticated()"
-    [isGuest]="authStore.isGuest()"
-    [isUser]="authStore.isUser()"
-    [isAdmin]="authStore.isAdmin()"
-    (whatIsMyRole)="authStore.setRole($event)"
+    [current]="authStore.role()"
+    (signInAs)="authStore.signInAs($event)"
   />
 
   @if (userStore.usersLoading()) {

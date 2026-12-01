@@ -1,5 +1,5 @@
 // POST /ai/run: streams one Hashbrown run from a local model through Ollama.
-// Mounted only when AI_PROVIDER=ollama (see ../index.ts), so the deployed API
+// Mounted only when AI_PROVIDER=ollama (see ../app.ts), so the deployed API
 // has no AI route and the dashboard replays recorded conversations. Guards
 // from the plan (rate limit, budget, tool check) come in milestone 2; this file
 // locks the prompt and the UI schema, and runs each turn in two phases

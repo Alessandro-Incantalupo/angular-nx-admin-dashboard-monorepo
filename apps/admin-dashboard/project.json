@@ -90,7 +90,8 @@
         "signal": true
       },
       "options": {
-        "port": 4300
+        "port": 4300,
+        "proxyConfig": "apps/admin-dashboard/proxy.conf.json"
       },
       "configurations": {
         "production": {

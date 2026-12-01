@@ -1,64 +1,149 @@
-import { User } from '@admin-dashboard-nx-monorepo/models';
+import { ACCOUNT_ROLES } from '@admin-dashboard-nx-monorepo/models';
+import { APIError } from 'better-auth/api';
+import type { Context } from 'hono';
 import { Hono } from 'hono';
-import { sign } from 'hono/jwt';
+import { z } from 'zod';
+import type { Auth } from '../auth';
+import type { Env } from '../env';
+import type { AppEnv } from '../lib/access';
+import { clientIp } from '../lib/client-ip';
+import { problem } from '../lib/problem';
+import {
+  EMAIL_LIMIT,
+  IP_LIMIT,
+  type Throttle,
+  WINDOW_MINUTES,
+} from '../lib/throttle';
+import { validate } from '../lib/validate';
 
-const auth = new Hono();
+/**
+ * The one answer for an unknown email, a wrong password and a blocked
+ * account: same status, same body, so the answer says nothing about which
+ * emails have an account.
+ */
+export const WRONG_LOGIN = 'Wrong email or password.';
 
-type UserWithPassword = User & { password: string };
+/** "Sign in as" calls per IP in the window: it creates a session each time. */
+export const DEMO_IP_LIMIT = 30;
 
-const fakeUsers: UserWithPassword[] = [
-  {
-    id: '1',
-    name: 'Alessandro Incantalupo Admin',
-    email: 'admin@example.com',
-    password: 'admin123',
-    role: 'admin',
-    status: 'active',
-  },
-  {
-    id: '2',
-    name: 'Alessandro Incantalupo User',
-    email: 'user@example.com',
-    password: 'user123',
-    role: 'user',
-    status: 'active',
-  },
-];
+/** The three shared demo accounts the seed creates. */
+export const DEMO_EMAILS = {
+  viewer: 'viewer@example.com',
+  editor: 'editor@example.com',
+  admin: 'admin@example.com',
+} as const;
 
-auth.post('/login', async c => {
-  const { email, password } = await c.req.json();
-
-  const user = fakeUsers.find(
-    u => u.email === email && u['password'] === password
-  );
-
-  if (!user) {
-    return c.json({ error: 'Invalid credentials' }, 401);
-  }
-
-  const jwtSecret = process.env['JWT_SECRET'];
-  if (!jwtSecret) {
-    console.error('❌ JWT_SECRET is not defined');
-    return c.json({ error: 'Server misconfiguration' }, 500);
-  }
-
-  const { id, name, email: userEmail, role, status } = user;
-
-  // Sign with default algorithm (HS256) and no expiry
-  const payload = {
-    id,
-    name,
-    email: userEmail,
-    role,
-    status,
-    iat: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + 60 * 60,
-  };
-  console.log('JWT payload:', payload);
-
-  const token = await sign(payload, jwtSecret);
-
-  return c.json({ token });
+const loginSchema = z.object({
+  email: z.email().max(254),
+  // No trim, no case change: compared exactly as typed.
+  password: z.string().min(1).max(128),
 });
 
-export default auth;
+const demoSchema = z.object({ role: z.enum(ACCOUNT_ROLES) });
+
+/** Copies Better Auth's Set-Cookie headers onto our response. */
+function forwardCookies(from: Headers, c: Context) {
+  for (const cookie of from.getSetCookie()) {
+    c.header('Set-Cookie', cookie, { append: true });
+  }
+}
+
+const isStatus = (err: unknown, ...codes: number[]) =>
+  err instanceof APIError && codes.includes(err.statusCode);
+
+export function authRoutes(deps: { auth: Auth; throttle: Throttle; env: Env }) {
+  const { auth, throttle, env } = deps;
+
+  /** Signs in with Better Auth and answers with the account, cookie set. */
+  async function signIn(c: Context<AppEnv>, email: string, password: string) {
+    const { headers, response } = await auth.api.signInEmail({
+      body: { email, password },
+      headers: c.req.raw.headers,
+      returnHeaders: true,
+    });
+    forwardCookies(headers, c);
+    const u = response.user as typeof response.user & {
+      role: string;
+      demo: boolean;
+    };
+    return c.json({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      role: u.role,
+      demo: u.demo,
+    });
+  }
+
+  return (
+    new Hono<AppEnv>()
+      .post('/login', validate('json', loginSchema), async c => {
+        const { email, password } = c.req.valid('json');
+        const emailKey = throttle.key('email', email);
+        const ipKey = throttle.key('ip', clientIp(c, env.TRUSTED_PROXY_HOPS));
+        // Take both slots before the password is checked (see throttle.ts).
+        const [emailOk, ipOk] = await Promise.all([
+          throttle.take(emailKey, EMAIL_LIMIT),
+          throttle.take(ipKey, IP_LIMIT),
+        ]);
+        if (!emailOk || !ipOk) {
+          // Hash anyway, so a blocked answer takes about as long as a wrong one.
+          await (await auth.$context).password.hash(password);
+          return problem(c, 401, { title: WRONG_LOGIN });
+        }
+        try {
+          const res = await signIn(c, email, password);
+          await Promise.all([
+            throttle.giveBack(emailKey),
+            throttle.giveBack(ipKey),
+          ]);
+          return res;
+        } catch (err) {
+          // Unknown email and wrong password: the same answer as blocked.
+          if (isStatus(err, 401)) {
+            return problem(c, 401, { title: WRONG_LOGIN });
+          }
+          throw err;
+        }
+      })
+
+      // "Sign in as": one of the demo accounts, with the password only the
+      // server knows. No guessing is possible, so no per-account limit; the
+      // IP limit keeps anyone from filling the session table.
+      .post('/demo', validate('json', demoSchema), async c => {
+        if (!env.DEMO_PASSWORD) return problem(c, 404);
+        const ipKey = throttle.key(
+          'demo-ip',
+          clientIp(c, env.TRUSTED_PROXY_HOPS)
+        );
+        if (!(await throttle.take(ipKey, DEMO_IP_LIMIT))) {
+          return problem(
+            c,
+            429,
+            {
+              detail: `Too many sign-ins. Try again in ${WINDOW_MINUTES} minutes.`,
+            },
+            { 'Retry-After': String(WINDOW_MINUTES * 60) }
+          );
+        }
+        const { role } = c.req.valid('json');
+        return signIn(c, DEMO_EMAILS[role], env.DEMO_PASSWORD);
+      })
+
+      .post('/logout', async c => {
+        try {
+          const { headers } = await auth.api.signOut({
+            headers: c.req.raw.headers,
+            returnHeaders: true,
+          });
+          forwardCookies(headers, c);
+        } catch {
+          // No session: nothing to end.
+        }
+        return c.body(null, 204);
+      })
+
+      // The signed-in account, or null. Public: the front end asks on start.
+      .get('/session', c => c.json(c.get('user')))
+  );
+}

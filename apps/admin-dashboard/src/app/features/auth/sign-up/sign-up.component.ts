@@ -13,6 +13,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '@core/state/auth.store';
 import { SvgIconComponent } from 'angular-svg-icon';
+import { toast } from 'ngx-sonner';
 import { ButtonComponent } from '../../../shared/button/button.component';
 
 @Component({
@@ -48,12 +49,13 @@ export default class SignUpComponent {
       return;
     }
 
-    this.isLoading.set(true);
-    localStorage.setItem('token', 'fake-jwt-token'); // Simulate authentication
-    setTimeout(() => {
-      this.form.markAsPristine(); // ✅ Mark form as clean to prevent `canDeactivate`
-      this.router.navigate(['/profile']);
-    }, 1000);
+    // Sign-up is closed: the API creates no accounts from this form (only the
+    // seed makes the demo accounts, and GitHub sign-in makes viewers).
+    this.form.markAsPristine(); // ✅ Mark form as clean to prevent `canDeactivate`
+    toast.info('Sign-up is closed in this demo', {
+      description: 'Sign in as a demo account, or with GitHub.',
+    });
+    this.router.navigate(['/auth/sign-in']);
   }
 
   // Helper function to check form field validity
@@ -63,7 +65,6 @@ export default class SignUpComponent {
   }
 
   logout() {
-    this.authStore.logout();
-    this.router.navigate(['/auth/sign-up']); // Redirect to login after logout
+    void this.authStore.logout();
   }
 }

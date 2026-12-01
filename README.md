@@ -28,10 +28,16 @@ How it's built:
 Live, on your machine (needs [Ollama](https://ollama.com) with `gemma4:12b`):
 
 ```sh
-AI_PROVIDER=ollama PORT=3100 bun run apps/api/src/server.ts
+docker compose up -d postgres
+cp apps/api/.env.example apps/api/.env   # then fill BETTER_AUTH_SECRET and DEMO_PASSWORD
+pnpm exec nx run api:db-migrate
+pnpm exec nx run api:db-app-role --args=--yes
+pnpm exec nx run api:db-seed
+AI_PROVIDER=ollama pnpm exec nx serve api
 pnpm exec nx run design-system:build-styles
 pnpm exec nx serve admin-dashboard --configuration=development --port 4300
-# open http://localhost:4300/users?chat=open (add &assistant=recorded for the replay)
+# open http://localhost:4300/users?chat=open, "Sign in as" a demo account
+# (add &assistant=recorded for the replay). The dev server proxies /api to the API.
 ```
 
 Recordings: `node tools/assistant/record-conversations.mjs` against the live stack. GIF: `node tools/assistant/capture-demo.mjs`.

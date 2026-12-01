@@ -55,52 +55,12 @@ export default class UserListComponent {
     { label: 'Admin', value: 'admin' },
   ];
 
-  readonly demoCredentials = [
-    {
-      email: 'admin@example.com',
-      password: 'admin123',
-      role: 'admin',
-      description: 'Full access to create, edit, and delete users',
-    },
-    {
-      email: 'user@example.com',
-      password: 'user123',
-      role: 'user',
-      description: 'Can view and edit users',
-    },
-  ] as const;
-
   readonly tabs = signal([
     { name: 'Tab 1' },
     { name: 'Tab 2' },
     { name: 'Tab 3' },
   ]);
   readonly activeTab = signal<string>('Tab 1');
-
-  quickLogin(userType: 'admin' | 'user') {
-    const credentials = this.demoCredentials.find(
-      cred => cred.role === userType
-    );
-    if (credentials) {
-      this.authStore.login({
-        email: credentials.email,
-        password: credentials.password,
-      });
-    }
-  }
-
-  canEditUser(user: User): boolean {
-    const currentUser = this.authStore.userData();
-    const role = currentUser?.role ?? 'guest';
-
-    const editRules = {
-      admin: () => true,
-      user: () => user.email !== currentUser?.email && user.role === 'user',
-      guest: () => false,
-    } as const;
-
-    return (editRules[role] ?? editRules.guest)();
-  }
 
   saveEdit(user: User) {
     this.userStore.updateUser(user);
@@ -109,7 +69,7 @@ export default class UserListComponent {
   onEdit(user: User) {
     if (!this.authStore.canEdit()) {
       toast.error('Unauthorized', {
-        description: 'You need to be logged in to edit users.',
+        description: 'Only editors and admins can change users.',
       });
       return;
     }
@@ -150,7 +110,7 @@ export default class UserListComponent {
   toggleForm() {
     if (!this.authStore.canCreate()) {
       toast.error('Unauthorized', {
-        description: 'Only admins can create users.',
+        description: 'Only editors and admins can add users.',
       });
       return;
     }

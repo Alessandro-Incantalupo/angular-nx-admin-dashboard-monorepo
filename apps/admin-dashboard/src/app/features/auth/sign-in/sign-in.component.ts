@@ -1,40 +1,46 @@
+import { AccountRole } from '@admin-dashboard-nx-monorepo/models';
 import {
   ChangeDetectionStrategy,
   Component,
   effect,
   inject,
-  signal,
 } from '@angular/core';
 import {
   NonNullableFormBuilder,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '@core/services/auth.service';
 import { AuthStore } from '@core/state/auth.store';
 import { SvgIconComponent } from 'angular-svg-icon';
-import { PATHS } from '../../../core/constants/routes';
-import { AuthService } from '../../../core/services/auth.service';
 import { ButtonComponent } from '../../../shared/button/button.component';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [SvgIconComponent, RouterLink, ButtonComponent, ReactiveFormsModule],
+  imports: [SvgIconComponent, ButtonComponent, ReactiveFormsModule],
   templateUrl: './sign-in.component.html',
   styles: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export default class SignInComponent {
-  nnfb = inject(NonNullableFormBuilder);
-  router = inject(Router);
-  authService = inject(AuthService);
-  protected authStore = inject(AuthStore);
+  private readonly nnfb = inject(NonNullableFormBuilder);
+  private readonly router = inject(Router);
+  protected readonly authStore = inject(AuthStore);
+  protected readonly githubUrl = inject(AuthService).githubUrl;
 
-  isLoading = signal(false);
+  /** Better Auth sends people back here with `?error=` when GitHub sign-in fails. */
+  protected readonly githubFailed =
+    inject(ActivatedRoute).snapshot.queryParamMap.has('error');
+
+  protected readonly demoRoles: { role: AccountRole; can: string }[] = [
+    { role: 'viewer', can: 'sees users and statistics' },
+    { role: 'editor', can: 'also adds and changes users' },
+    { role: 'admin', can: 'also deletes users and resets the demo' },
+  ];
+
   submitted = false;
-  passwordTextType!: boolean;
-  loginError = signal<string | null>(null); // Store login error
-  protected PATHS = PATHS;
+  passwordTextType = false;
 
   form = this.nnfb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -42,23 +48,20 @@ export default class SignInComponent {
   });
 
   readonly handleRedirect = effect(() => {
-    const user = this.authStore.userData();
-
-    if (user) {
-      // Redirect to dashboard instead of profile
-      this.router.navigate(['/']);
-    }
+    if (this.authStore.user()) this.router.navigate(['/']);
   });
 
   onSubmit() {
     this.submitted = true;
     if (this.form.invalid) return;
-
-    const { email, password } = this.form.value;
+    const { email, password } = this.form.getRawValue();
     this.authStore.login({ email, password });
   }
 
-  // Helper function to check form field validity
+  signInAs(role: AccountRole) {
+    this.authStore.signInAs(role);
+  }
+
   hasError(controlName: string, errorType: string): boolean | undefined {
     const control = this.form.get(controlName);
     return control?.hasError(errorType) && control.touched;

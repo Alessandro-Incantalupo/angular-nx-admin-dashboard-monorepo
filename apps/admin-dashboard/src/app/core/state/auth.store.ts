@@ -1,140 +1,123 @@
-import { User } from '@admin-dashboard-nx-monorepo/models';
+import { AccountRole, SessionUser } from '@admin-dashboard-nx-monorepo/models';
 import { updateState } from '@angular-architects/ngrx-toolkit';
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { PATHS } from '@core/constants/routes';
 import { AuthService } from '@core/services/auth.service';
-import { tapResponse } from '@ngrx/operators';
 import {
   signalStore,
   withComputed,
-  withHooks,
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { toast } from 'ngx-sonner';
-import { switchMap } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 
-type UserState = {
-  isAuthenticated: boolean;
-  userData: User | null;
+type AuthState = {
+  /** The signed-in account, from the server. Null when signed out. */
+  user: SessionUser | null;
+  /** True once the server has been asked; the guard waits for it. */
+  checked: boolean;
   error: string | null;
 };
 
-const initialState: UserState = {
-  isAuthenticated: !!localStorage.getItem('token'),
-  userData: null,
-  error: null,
+const initialState: AuthState = { user: null, checked: false, error: null };
+
+const DESCRIPTIONS: Record<AccountRole, string> = {
+  viewer: 'As a viewer, you can see users and statistics.',
+  editor: 'As an editor, you can also add and change users.',
+  admin: 'As an admin, you can also delete users and reset the demo data.',
 };
 
+/**
+ * Who is signed in, as the server says. The `can*` signals only hide buttons
+ * the server would refuse anyway: every route checks the role itself.
+ */
 export const AuthStore = signalStore(
   { providedIn: 'root' },
-  withState<UserState>(initialState),
-  withComputed(state => {
-    const isGuest = computed(() => state.userData()?.role === 'guest');
-    const isUser = computed(() => state.userData()?.role === 'user');
-    const isAdmin = computed(() => state.userData()?.role === 'admin');
-    const canView = computed(
-      () => state.isAuthenticated() || state.userData()?.role === 'guest'
-    );
-    const canEdit = computed(
-      () => isUser() || (isAdmin() && state.isAuthenticated())
-    );
-    const canDelete = computed(() => isAdmin());
-    const canCreate = computed(() => isAdmin());
-    const roleDescription = computed(() => {
-      const role = state.userData()?.role ?? 'guest';
-      const descriptions = {
-        guest: 'As a guest, you can only view limited content.',
-        user: 'As a user, you can view and edit content.',
-        admin: 'As an admin, you can create, edit, and delete content.',
-      };
-      return descriptions[role];
-    });
-
+  withState<AuthState>(initialState),
+  withComputed(({ user }) => {
+    const role = computed(() => user()?.role ?? null);
+    const atLeast = (min: AccountRole) =>
+      computed(() => {
+        const order: AccountRole[] = ['viewer', 'editor', 'admin'];
+        const r = role();
+        return r !== null && order.indexOf(r) >= order.indexOf(min);
+      });
     return {
-      isGuest,
-      isUser,
-      isAdmin,
-      canView,
-      canEdit,
-      canDelete,
-      canCreate,
-      roleDescription,
+      isAuthenticated: computed(() => user() !== null),
+      role,
+      canEdit: atLeast('editor'),
+      canCreate: atLeast('editor'),
+      canDelete: atLeast('admin'),
+      canReset: atLeast('admin'),
+      roleDescription: computed(() => {
+        const r = role();
+        return r ? DESCRIPTIONS[r] : 'Sign in to see the users.';
+      }),
     };
   }),
 
-  withMethods((state, authService = inject(AuthService)) => {
-    const login = rxMethod<{ email: string; password: string }>(input$ =>
-      input$.pipe(
-        switchMap(({ email, password }) =>
-          authService.login(email, password).pipe(
-            tapResponse({
-              next: ({ token }) => {
-                localStorage.setItem('token', token);
-                updateState(state, 'Login Success', {
-                  isAuthenticated: true,
-                  userData: authService.decodeUserFromToken(),
-                });
-                toast.success('Login successful');
-              },
-              error: () => {
-                localStorage.removeItem('token');
-                updateState(state, 'Login Error', {
-                  isAuthenticated: false,
-                  userData: null,
-                  error: 'Invalid credentials',
-                });
-                toast.error('Login failed. Please check your credentials.');
-              },
-            })
-          )
-        )
-      )
-    );
+  withMethods(
+    (store, authService = inject(AuthService), router = inject(Router)) => {
+      let pending: Promise<SessionUser | null> | null = null;
 
-    const logout = () => {
-      localStorage.removeItem('token');
-      updateState(state, 'Logout', {
-        isAuthenticated: false,
-        userData: null,
-        error: null,
-      });
-    };
+      /** Asks the server once who is signed in; later calls share the answer. */
+      const loadSession = (): Promise<SessionUser | null> => {
+        if (store.checked()) return Promise.resolve(store.user());
+        pending ??= firstValueFrom(authService.session())
+          .catch(() => null)
+          .then(user => {
+            updateState(store, 'Session loaded', { user, checked: true });
+            pending = null;
+            return user;
+          });
+        return pending;
+      };
 
-    const setError = (error: string) => {
-      updateState(state, 'Set Error', { error });
-    };
+      const signedIn = (user: SessionUser) => {
+        updateState(store, 'Signed in', { user, checked: true, error: null });
+        toast.success(`Signed in as ${user.name}`);
+      };
 
-    const setRole = (role: 'guest' | 'user' | 'admin') => {
-      const currentUser = state.userData();
-      if (!currentUser) {
-        toast.error('Cannot set role. No user is logged in.');
-        return;
-      }
+      const failed = (err: unknown) => {
+        // The server says the same thing for an unknown email and a wrong
+        // password; show it as it is.
+        const message =
+          (err instanceof HttpErrorResponse &&
+            (err.error?.title as string | undefined)) ||
+          'Sign-in failed. Try again.';
+        updateState(store, 'Sign-in failed', { error: message });
+      };
 
-      updateState(state, 'Set Role', {
-        userData: { ...currentUser, role },
-      });
+      const run = async (call: Observable<SessionUser>) => {
+        try {
+          signedIn(await firstValueFrom(call));
+        } catch (err) {
+          failed(err);
+        }
+      };
 
-      toast.success(`Role updated to "${role}"`);
-    };
-
-    return { login, logout, setError, setRole };
-  }),
-  // This hook runs when the AuthStore is initialized.
-  // It checks if a JWT token exists in localStorage.
-  // If a token is found, it decodes the user from the token and updates the store state.
-  // This ensures that after a page refresh, the authentication state and user data are restored.
-  withHooks((_, authService = inject(AuthService)) => ({
-    onInit: () => {
-      const token = localStorage.getItem('token');
-      if (token) {
-        updateState(_, 'Hydrate user from token', {
-          isAuthenticated: true,
-          userData: authService.decodeUserFromToken(),
-          error: null,
-        });
-      }
-    },
-  }))
+      return {
+        loadSession,
+        login: ({ email, password }: { email: string; password: string }) =>
+          run(authService.login(email, password)),
+        signInAs: (role: AccountRole) => run(authService.signInAs(role)),
+        logout: async () => {
+          await firstValueFrom(authService.logout()).catch(() => undefined);
+          updateState(store, 'Signed out', { user: null, error: null });
+          await router.navigate([PATHS.AUTH, PATHS.SIGN_IN]);
+        },
+        /** The server answered 401: the session ended (expired or signed out elsewhere). */
+        sessionEnded: () => {
+          if (!store.user()) return;
+          updateState(store, 'Session ended', { user: null });
+          toast.info('Your session ended. Sign in again.');
+          void router.navigate([PATHS.AUTH, PATHS.SIGN_IN]);
+        },
+        clearError: () => updateState(store, 'Clear error', { error: null }),
+      };
+    }
+  )
 );

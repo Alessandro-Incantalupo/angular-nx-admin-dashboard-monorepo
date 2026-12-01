@@ -50,34 +50,18 @@ export class ProfileMenuComponent {
 
   logout() {
     this.isOpen.set(false);
-    this.authStore.logout();
+    void this.authStore.logout();
   }
 
-  // signIn() {
-  //   this.router.navigate([PATHS.AUTH, PATHS.SIGN_IN]);
-  // }
+  signIn() {
+    this.router.navigate([PATHS.AUTH, PATHS.SIGN_IN]);
+  }
 
   toProfile() {
-    const userData = this.authStore.userData(); // Get the user object
-    if (!userData) return;
-    this.router.navigate([PATHS.PROFILE, userData.id], {
-      state: { userData: this.authStore.userData() },
+    const user = this.authStore.user();
+    if (!user) return;
+    this.router.navigate([PATHS.PROFILE, user.id], {
+      state: { userData: user },
     });
-  }
-
-  quickLogin(userType: 'admin' | 'user') {
-    const demoCredentials = [
-      { role: 'admin', email: 'admin@example.com', password: 'admin123' },
-      { role: 'user', email: 'user@example.com', password: 'user123' },
-    ];
-
-    const credentials = demoCredentials.find(cred => cred.role === userType);
-
-    if (credentials) {
-      this.authStore.login({
-        email: credentials.email,
-        password: credentials.password,
-      });
-    }
   }
 }

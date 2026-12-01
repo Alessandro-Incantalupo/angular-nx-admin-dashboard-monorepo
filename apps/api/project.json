@@ -7,7 +7,7 @@
     "serve": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "bun --env-file=.env run apps/api/src/server.ts",
+        "command": "bun --env-file=apps/api/.env run apps/api/src/server.ts",
         "cwd": "."
       }
     },
@@ -21,6 +21,41 @@
         "platform": "node",
         "target": "node18",
         "external": ["hono"]
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p apps/api/tsconfig.json",
+        "cwd": "."
+      }
+    },
+    "db-generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "drizzle-kit generate",
+        "cwd": "apps/api"
+      }
+    },
+    "db-migrate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun --env-file=apps/api/.env run apps/api/scripts/migrate.ts",
+        "cwd": "."
+      }
+    },
+    "db-app-role": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun --env-file=apps/api/.env run apps/api/scripts/app-role.ts",
+        "cwd": "."
+      }
+    },
+    "db-seed": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "bun --env-file=apps/api/.env run apps/api/scripts/seed.ts",
+        "cwd": "."
       }
     },
     "docker-build": {
@@ -47,7 +82,7 @@
     "docker-run": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker run --rm -d -p 3100:3100 --env-file .env --name api-container registry.digitalocean.com/admin-api-registry-v1/admin-api:latest",
+        "command": "docker run --rm -d -p 3100:3100 --env-file apps/api/.env --name api-container registry.digitalocean.com/admin-api-registry-v1/admin-api:latest",
         "cwd": "."
       }
     },

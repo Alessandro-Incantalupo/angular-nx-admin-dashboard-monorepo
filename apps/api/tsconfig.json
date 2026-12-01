@@ -1,22 +1,28 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // Bun + Hono API build setup
+    // Bun + Hono API. esbuild bundles it (project.json); tsc only type-checks.
     "target": "ESNext",
     "module": "ESNext",
-    "moduleResolution": "node", // ✅ override "bundler" (esbuild needs this)
+    "moduleResolution": "bundler",
+    "lib": ["esnext"],
     "allowJs": false,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "types": ["bun"], // ✅ important: adds Bun global types
-    "outDir": "../../dist/out-tsc",
+    "types": ["bun"], // Bun's globals (Bun.serve) and Node's (process)
+    "noEmit": true,
     // Strictness
     "strict": true,
     "skipLibCheck": true,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "ignoreDeprecations": "6.0",
-    "rootDir": "../.."
+    "ignoreDeprecations": "6.0"
   },
-  "include": ["src"]
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "test/**/*.ts",
+    "drizzle.config.ts",
+    "vitest.config.ts"
+  ]
 }

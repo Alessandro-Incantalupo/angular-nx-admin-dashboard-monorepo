@@ -1,9 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
 
 @Component({
@@ -15,7 +10,5 @@ import { provideTranslocoScope, TranslocoDirective } from '@jsverse/transloco';
   providers: [provideTranslocoScope('general')],
 })
 export class UserAbilitiesComponent {
-  readonly isAuthenticated = input<boolean>(false);
   readonly roleDescription = input<string>('You have no abilities assigned.');
-  readonly whatIsMyRole = output<'admin' | 'user'>();
 }

@@ -8,6 +8,8 @@ export const routes: Routes = [
     path: '',
     // pathMatch: 'full',
     loadChildren: () => import('./layouts/main-layout/main-layout.routes'),
+    // Every page shows data the API gives only to a session.
+    canActivate: [AuthGuard],
   },
   {
     path: PATHS.AUTH,

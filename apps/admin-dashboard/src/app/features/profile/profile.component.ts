@@ -51,7 +51,6 @@ export default class ProfileComponent {
   }
 
   logout() {
-    this.authStore.logout();
-    this.router.navigate(['/']);
+    void this.authStore.logout();
   }
 }
