@@ -36,7 +36,7 @@ auth.post('/login', async c => {
     return c.json({ error: 'Invalid credentials' }, 401);
   }
 
-  const jwtSecret = Bun.env['JWT_SECRET'];
+  const jwtSecret = process.env['JWT_SECRET'];
   if (!jwtSecret) {
     console.error('❌ JWT_SECRET is not defined');
     return c.json({ error: 'Server misconfiguration' }, 500);

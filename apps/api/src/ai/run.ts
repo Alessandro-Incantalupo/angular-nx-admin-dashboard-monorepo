@@ -38,7 +38,7 @@ export function lockInput(input: RunAgentInput): RunAgentInput {
 
 const ai = new Hono();
 
-const ollamaModel = () => Bun.env['OLLAMA_MODEL'] ?? 'gemma4:12b';
+const ollamaModel = () => process.env['OLLAMA_MODEL'] ?? 'gemma4:12b';
 
 // The dashboard asks this first: 200 means live chat, anything else (the
 // deployed API answers 404) means the panel replays recorded conversations.
@@ -55,7 +55,7 @@ ai.post('/run', bodyLimit({ maxSize: 32 * 1024 }), async c => {
   const encoder = new EventEncoder();
   const events = twoPhaseRun(lockInput(parsed.data as RunAgentInput), input =>
     HashbrownOllama.stream.text({
-      host: Bun.env['OLLAMA_HOST'] ?? 'http://127.0.0.1:11434',
+      host: process.env['OLLAMA_HOST'] ?? 'http://127.0.0.1:11434',
       model: ollamaModel(),
       input,
       signal: c.req.raw.signal,

@@ -6,7 +6,7 @@ import ai from './ai/run';
 import auth from './routes/auth';
 import usersRoute from './routes/users';
 
-const allowedOrigin = Bun.env['FRONTEND_ORIGIN'] ?? 'http://localhost:4300';
+const allowedOrigin = process.env['FRONTEND_ORIGIN'] ?? 'http://localhost:4300';
 
 const app = new Hono();
 // Enable CORS for all routes, allowing requests from the specified frontend origin
@@ -54,7 +54,7 @@ users.route('/', usersRoute);
 //   if (method === 'GET') return next();
 
 //   // 🔐 Protect all other methods
-//   const secret = Bun.env['JWT_SECRET'];
+//   const secret = process.env['JWT_SECRET'];
 //   console.log('JWT_SECRET:', secret);
 //   if (!secret) {
 //     return c.json({ error: 'JWT_SECRET is not defined' }, 500);
@@ -69,6 +69,6 @@ app.get('/', c => c.text('🟢 API is alive'));
 app.route('/users', users);
 app.route('/auth', auth);
 // The assistant runs on a local model only for now (docs/plan/hashbrown-feature.md).
-if (Bun.env['AI_PROVIDER'] === 'ollama') app.route('/ai', ai);
+if (process.env['AI_PROVIDER'] === 'ollama') app.route('/ai', ai);
 
 export default app;
