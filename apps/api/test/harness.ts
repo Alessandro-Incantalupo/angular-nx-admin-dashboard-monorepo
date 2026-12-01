@@ -16,11 +16,11 @@ import { migrate as migratePostgres } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { createApp } from '../src/app';
 import { type Auth, createAuth } from '../src/auth';
-import { createUsersStore } from '../src/data/users-store';
+import { type UsersStore, createUsersStore } from '../src/data/users-store';
 import { type Db, connect } from '../src/db/client';
 import * as schema from '../src/db/schema';
 import { seedDemoAccounts } from '../src/db/seed';
-import { type Env, readEnv } from '../src/env';
+import { type Env, githubFrom, readEnv } from '../src/env';
 import { DEMO_EMAILS } from '../src/routes/auth';
 
 export const ROLES = ['anonymous', 'viewer', 'editor', 'admin'] as const;
@@ -70,6 +70,8 @@ export interface TestApp {
   db: Db;
   auth: Auth;
   env: Env;
+  /** The made-up users this app serves, to set up a case directly. */
+  users: UsersStore;
   /** A request as the browser sends it through the front end's origin. */
   request: (
     path: string,
@@ -94,6 +96,10 @@ export async function createTestApp(
     DEMO_PASSWORD,
     // Mount the assistant's routes too, so the walk covers them.
     AI_PROVIDER: 'ollama',
+    // A made-up GitHub app: enough to build the redirect to GitHub; no
+    // request leaves the test.
+    GITHUB_CLIENT_ID: 'test-client-id',
+    GITHUB_CLIENT_SECRET: 'test-client-secret',
     ...overrides,
   });
   await seedDemoAccounts(db, {
@@ -106,14 +112,17 @@ export async function createTestApp(
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.FRONTEND_ORIGIN[0],
     trustedOrigins: env.FRONTEND_ORIGIN,
+    github: githubFrom(env),
   });
-  const app = createApp(db, env, { auth, users: createUsersStore() });
+  const users = createUsersStore();
+  const app = createApp(db, env, { auth, users });
 
   let ip = 0;
   return {
     db,
     auth,
     env,
+    users,
     request: (path, init = {}) => {
       const { ip: fixedIp, ...rest } = init;
       const headers = new Headers(rest.headers);
@@ -149,15 +158,20 @@ export const cookiesOf = (res: Response) =>
 
 const sessions = new WeakMap<TestApp, Map<Role, string>>();
 
-/** Headers that make a request as `role`: a demo account's session cookie. */
+/**
+ * Headers that make a request as `role`: a demo account's session cookie.
+ * Sessions are reused across calls; `fresh` signs in again and keeps the new
+ * session out of the cache (for a call that ends it, such as logout).
+ */
 export async function sessionFor(
   t: TestApp,
-  role: Role
+  role: Role,
+  { fresh = false }: { fresh?: boolean } = {}
 ): Promise<Record<string, string>> {
   if (role === 'anonymous') return {};
   let byRole = sessions.get(t);
   if (!byRole) sessions.set(t, (byRole = new Map()));
-  let cookie = byRole.get(role);
+  let cookie = fresh ? undefined : byRole.get(role);
   if (!cookie) {
     const res = await t.request('/api/auth/demo', {
       method: 'POST',
@@ -168,7 +182,7 @@ export async function sessionFor(
       throw new Error(`sign-in as ${role} failed: ${res.status}`);
     }
     cookie = cookiesOf(res);
-    byRole.set(role, cookie);
+    if (!fresh) byRole.set(role, cookie);
   }
   return { cookie };
 }

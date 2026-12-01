@@ -11,6 +11,8 @@ export interface AuthOptions {
   trustedOrigins: string[];
   /** Only the seed script creates email accounts; the app offers no sign-up. */
   allowSignUp?: boolean;
+  /** "Sign in with GitHub": unset, the provider isn't configured. */
+  github?: { clientId: string; clientSecret: string };
 }
 
 /**
@@ -37,6 +39,15 @@ export function createAuth(o: AuthOptions) {
       minPasswordLength: 15,
       maxPasswordLength: 128,
     },
+    // A GitHub sign-in creates a new account (a viewer: the column's default)
+    // and never joins an existing one, even with the same verified email: a
+    // GitHub account must not become one of the demo editor or admin accounts.
+    socialProviders: o.github ? { github: o.github } : {},
+    account: { accountLinking: { enabled: false } },
+    // A failed GitHub callback (bad state, refused consent) lands on the
+    // dashboard's sign-in page with `?error=`; Better Auth's own error page
+    // is not served.
+    onAPIError: { errorURL: '/auth/sign-in' },
     user: {
       additionalFields: {
         // `input: false`: no request can set these, only our own code.

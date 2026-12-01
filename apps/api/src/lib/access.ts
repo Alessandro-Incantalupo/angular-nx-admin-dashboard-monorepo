@@ -1,4 +1,7 @@
-import type { SessionUser } from '@admin-dashboard-nx-monorepo/models';
+import type {
+  AccountRole,
+  SessionUser,
+} from '@admin-dashboard-nx-monorepo/models';
 import { ACCOUNT_ROLES } from '@admin-dashboard-nx-monorepo/models';
 import type { MiddlewareHandler } from 'hono';
 import type { Auth } from '../auth';
@@ -53,6 +56,27 @@ export function sameOriginWrites(allowed: string[]): MiddlewareHandler {
     if (!origin || !allowed.includes(origin)) {
       return problem(c, 403, {
         detail: 'This request did not come from the dashboard.',
+      });
+    }
+    return next();
+  };
+}
+
+/**
+ * Who may call a route, at least. Put it on the route itself, before the
+ * handler (`.get('/', requireRole('viewer'), handler)`): it then runs for
+ * whatever spelling of the path reached that handler, escaped letters
+ * included. No session answers 401; a role that is too low answers 403.
+ * The policy for every route is in docs/security.md and the route walk.
+ */
+export function requireRole(min: AccountRole): MiddlewareHandler<AppEnv> {
+  const needed = ACCOUNT_ROLES.indexOf(min);
+  return async (c, next) => {
+    const user = c.get('user');
+    if (!user) return problem(c, 401);
+    if (ACCOUNT_ROLES.indexOf(user.role) < needed) {
+      return problem(c, 403, {
+        detail: `This needs the ${min} role or higher; you are signed in as ${user.role}.`,
       });
     }
     return next();

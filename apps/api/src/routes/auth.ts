@@ -26,6 +26,14 @@ export const WRONG_LOGIN = 'Wrong email or password.';
 /** "Sign in as" calls per IP in the window: it creates a session each time. */
 export const DEMO_IP_LIMIT = 30;
 
+/** "Sign in with GitHub" starts per IP in the window: each stores a state row. */
+export const GITHUB_IP_LIMIT = 30;
+
+/** The dashboard's sign-in page, on the front end's origin. */
+const SIGN_IN_PAGE = '/auth/sign-in';
+/** Where Better Auth's handler answers GitHub (its default base path). */
+const GITHUB_CALLBACK = '/api/auth/callback/github';
+
 /** The three shared demo accounts the seed creates. */
 export const DEMO_EMAILS = {
   viewer: 'viewer@example.com',
@@ -53,6 +61,10 @@ const isStatus = (err: unknown, ...codes: number[]) =>
 
 export function authRoutes(deps: { auth: Auth; throttle: Throttle; env: Env }) {
   const { auth, throttle, env } = deps;
+  const githubOn = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
+  /** Back to the sign-in page, which says GitHub sign-in didn't work. */
+  const githubFailed = (c: Context, reason: string) =>
+    c.redirect(`${SIGN_IN_PAGE}?error=${reason}`, 302);
 
   /** Signs in with Better Auth and answers with the account, cookie set. */
   async function signIn(c: Context<AppEnv>, email: string, password: string) {
@@ -145,5 +157,42 @@ export function authRoutes(deps: { auth: Auth; throttle: Throttle; env: Env }) {
 
       // The signed-in account, or null. Public: the front end asks on start.
       .get('/session', c => c.json(c.get('user')))
+
+      // "Sign in with GitHub" (a link, so a GET): sends the browser to GitHub's
+      // consent page. A new account is a viewer (auth.ts). Without a GitHub
+      // app configured, back to the sign-in page with an error.
+      .get('/github', async c => {
+        if (!githubOn) return githubFailed(c, 'github_unavailable');
+        const ipKey = throttle.key(
+          'github-ip',
+          clientIp(c, env.TRUSTED_PROXY_HOPS)
+        );
+        if (!(await throttle.take(ipKey, GITHUB_IP_LIMIT))) {
+          return githubFailed(c, 'too_many_attempts');
+        }
+        const { headers, response } = await auth.api.signInSocial({
+          body: {
+            provider: 'github',
+            callbackURL: '/',
+            errorCallbackURL: SIGN_IN_PAGE,
+          },
+          headers: c.req.raw.headers,
+          returnHeaders: true,
+        });
+        if (!response.url) return githubFailed(c, 'github_unavailable');
+        forwardCookies(headers, c);
+        return c.redirect(response.url, 302);
+      })
+
+      // GitHub sends the browser back here. Better Auth's own handler checks
+      // the state and the code, creates the session and redirects; it is
+      // reached on this one path only. The request is rebuilt on the plain
+      // path, whatever spelling reached this route.
+      .get('/callback/github', c => {
+        if (!githubOn) return githubFailed(c, 'github_unavailable');
+        const url = new URL(c.req.url);
+        url.pathname = GITHUB_CALLBACK;
+        return auth.handler(new Request(url.toString(), c.req.raw));
+      })
   );
 }

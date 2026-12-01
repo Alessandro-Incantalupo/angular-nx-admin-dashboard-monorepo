@@ -21,7 +21,7 @@ export const IP_LIMIT = 30;
  * back, so only failures add up.
  */
 export function createThrottle(db: Db, secret: string) {
-  const key = (kind: 'email' | 'ip' | 'demo-ip', value: string) =>
+  const key = (kind: 'email' | 'ip' | 'demo-ip' | 'github-ip', value: string) =>
     `${kind}:${createHmac('sha256', secret)
       .update(`${kind}:${value.trim().toLowerCase()}`)
       .digest('base64url')

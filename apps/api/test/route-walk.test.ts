@@ -23,6 +23,8 @@ const POLICY: Record<string, Role> = {
   'POST /api/auth/demo': 'anonymous',
   'POST /api/auth/logout': 'anonymous',
   'GET /api/auth/session': 'anonymous',
+  'GET /api/auth/github': 'anonymous',
+  'GET /api/auth/callback/github': 'anonymous',
   'GET /api/users': 'viewer',
   'GET /api/users/stats': 'viewer',
   'POST /api/users': 'editor',
@@ -34,6 +36,7 @@ const POLICY: Record<string, Role> = {
 };
 
 const rank = (r: Role) => ROLES.indexOf(r);
+const LOGOUT = 'POST /api/auth/logout';
 
 /** A body each route accepts when the caller is allowed. */
 const BODIES: Record<string, unknown> = {
@@ -95,7 +98,8 @@ describe('route walk', () => {
       const res = await t.request(path, {
         method,
         headers: {
-          ...(await sessionFor(t, role)),
+          // Logout ends the session it is sent with: never the shared one.
+          ...(await sessionFor(t, role, { fresh: route === LOGOUT })),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),

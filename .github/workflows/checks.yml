@@ -1,0 +1,40 @@
+name: Checks
+
+# Every push, on every branch: lint, types, tests (the API's route walk among
+# them: every route as anonymous, viewer, editor and admin) and both builds.
+# Nothing deploys from here.
+on:
+  workflow_dispatch:
+  push:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          package-manager-cache: false
+          node-version: '24'
+
+      - name: Install pnpm
+        run: npm install -g pnpm@10.27.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The API's tests run on an in-memory Postgres (PGlite): no service needed.
+      - name: Lint, typecheck, test, build
+        run: pnpm exec nx run-many -t lint typecheck test build --output-style=static
+        env:
+          NX_DAEMON: 'false'
+          NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}

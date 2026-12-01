@@ -14,6 +14,7 @@ import {
 } from '@admin-dashboard-nx-monorepo/assistant-contract';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { type AppEnv, requireRole } from '../lib/access';
 import { twoPhaseRun } from './two-phase';
 
 const MAX_MESSAGES = 30;
@@ -36,51 +37,60 @@ export function lockInput(input: RunAgentInput): RunAgentInput {
   };
 }
 
-const ai = new Hono();
+const ai = new Hono<AppEnv>();
 
 const ollamaModel = () => process.env['OLLAMA_MODEL'] ?? 'gemma4:12b';
 
 // The dashboard asks this first: 200 means live chat, anything else (the
 // deployed API answers 404) means the panel replays recorded conversations.
-ai.get('/status', c => c.json({ provider: 'ollama', model: ollamaModel() }));
+ai.get('/status', requireRole('viewer'), c =>
+  c.json({ provider: 'ollama', model: ollamaModel() })
+);
 
-ai.post('/run', bodyLimit({ maxSize: 32 * 1024 }), async c => {
-  const parsed = RunAgentInputSchema.safeParse(
-    await c.req.json().catch(() => null)
-  );
-  if (!parsed.success || parsed.data.messages.length > MAX_MESSAGES) {
-    return c.json({ error: 'invalid_input' }, 400);
-  }
+// A session first: a model run costs GPU time now and money later (plan step 5
+// adds the per-user rate limit and the daily budget).
+ai.post(
+  '/run',
+  requireRole('viewer'),
+  bodyLimit({ maxSize: 32 * 1024 }),
+  async c => {
+    const parsed = RunAgentInputSchema.safeParse(
+      await c.req.json().catch(() => null)
+    );
+    if (!parsed.success || parsed.data.messages.length > MAX_MESSAGES) {
+      return c.json({ error: 'invalid_input' }, 400);
+    }
 
-  const encoder = new EventEncoder();
-  const events = twoPhaseRun(lockInput(parsed.data as RunAgentInput), input =>
-    HashbrownOllama.stream.text({
-      host: process.env['OLLAMA_HOST'] ?? 'http://127.0.0.1:11434',
-      model: ollamaModel(),
-      input,
-      signal: c.req.raw.signal,
-    })
-  );
+    const encoder = new EventEncoder();
+    const events = twoPhaseRun(lockInput(parsed.data as RunAgentInput), input =>
+      HashbrownOllama.stream.text({
+        host: process.env['OLLAMA_HOST'] ?? 'http://127.0.0.1:11434',
+        model: ollamaModel(),
+        input,
+        signal: c.req.raw.signal,
+      })
+    );
 
-  const body = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const bytes = new TextEncoder();
-      try {
-        for await (const event of events) {
-          controller.enqueue(bytes.encode(encoder.encodeSSE(event)));
+    const body = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const bytes = new TextEncoder();
+        try {
+          for await (const event of events) {
+            controller.enqueue(bytes.encode(encoder.encodeSSE(event)));
+          }
+        } finally {
+          controller.close();
         }
-      } finally {
-        controller.close();
-      }
-    },
-  });
+      },
+    });
 
-  return new Response(body, {
-    headers: {
-      'Content-Type': encoder.getContentType(),
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
-    },
-  });
-});
+    return new Response(body, {
+      headers: {
+        'Content-Type': encoder.getContentType(),
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      },
+    });
+  }
+);
 
 export default ai;

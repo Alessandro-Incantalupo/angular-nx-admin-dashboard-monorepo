@@ -18,10 +18,9 @@
         {{ authStore.error() }}
       </p>
     }
-    @if (githubFailed) {
+    @if (githubError) {
       <p class="text-destructive text-center text-sm" role="alert">
-        Sign-in with GitHub didn't work. Try again, or sign in as a demo
-        account.
+        {{ githubError }}
       </p>
     }
 

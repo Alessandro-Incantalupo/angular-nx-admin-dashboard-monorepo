@@ -8,6 +8,7 @@ const titles: Record<number, string> = {
   404: 'Not found',
   413: 'The request is too large',
   422: 'Some fields need attention',
+  409: 'This clashes with the current data',
   429: 'Too many attempts',
   500: 'Something went wrong on our side',
 };

@@ -16,6 +16,17 @@ import { AuthStore } from '@core/state/auth.store';
 import { SvgIconComponent } from 'angular-svg-icon';
 import { ButtonComponent } from '../../../shared/button/button.component';
 
+function githubMessage(error: string | null): string | null {
+  if (!error) return null;
+  if (error === 'github_unavailable') {
+    return "Sign-in with GitHub isn't set up here. Sign in as a demo account.";
+  }
+  if (error === 'too_many_attempts') {
+    return 'Too many GitHub sign-ins from here. Try again in 15 minutes.';
+  }
+  return "Sign-in with GitHub didn't work. Try again, or sign in as a demo account.";
+}
+
 @Component({
   selector: 'app-sign-in',
   imports: [SvgIconComponent, ButtonComponent, ReactiveFormsModule],
@@ -29,9 +40,10 @@ export default class SignInComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly githubUrl = inject(AuthService).githubUrl;
 
-  /** Better Auth sends people back here with `?error=` when GitHub sign-in fails. */
-  protected readonly githubFailed =
-    inject(ActivatedRoute).snapshot.queryParamMap.has('error');
+  /** The API sends people back here with `?error=` when GitHub sign-in fails. */
+  protected readonly githubError = githubMessage(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('error')
+  );
 
   protected readonly demoRoles: { role: AccountRole; can: string }[] = [
     { role: 'viewer', can: 'sees users and statistics' },

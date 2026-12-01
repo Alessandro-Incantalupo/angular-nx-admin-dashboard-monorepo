@@ -40,7 +40,7 @@ const envSchema = z.object({
    * never sees it. Unset: "Sign in as" answers 404.
    */
   DEMO_PASSWORD: unsetIfEmpty(z.string().min(15)),
-  /** GitHub OAuth app. Both unset: "Sign in with GitHub" answers 404. */
+  /** GitHub OAuth app. Unset: "Sign in with GitHub" goes back to the sign-in page with an error. */
   GITHUB_CLIENT_ID: optional,
   GITHUB_CLIENT_SECRET: optional,
   /** `ollama` mounts the assistant's /api/ai routes. */
@@ -48,6 +48,12 @@ const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** The GitHub OAuth app, when both halves are set. */
+export const githubFrom = (env: Env) =>
+  env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+    ? { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET }
+    : undefined;
 
 export function readEnv(
   source: Record<string, string | undefined> = process.env

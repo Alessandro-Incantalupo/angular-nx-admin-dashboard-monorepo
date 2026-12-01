@@ -5,7 +5,7 @@ import ai from './ai/run';
 import { type Auth, createAuth } from './auth';
 import { createUsersStore, type UsersStore } from './data/users-store';
 import type { Db } from './db/client';
-import type { Env } from './env';
+import { type Env, githubFrom } from './env';
 import { type AppEnv, sameOriginWrites, session } from './lib/access';
 import { problem } from './lib/problem';
 import { createThrottle } from './lib/throttle';
@@ -30,6 +30,7 @@ export function createApp(
       secret: env.BETTER_AUTH_SECRET,
       baseURL: env.FRONTEND_ORIGIN[0],
       trustedOrigins: env.FRONTEND_ORIGIN,
+      github: githubFrom(env),
     });
   const throttle = createThrottle(db, env.BETTER_AUTH_SECRET);
   const users = options.users ?? createUsersStore({ hourlyReset: true });
