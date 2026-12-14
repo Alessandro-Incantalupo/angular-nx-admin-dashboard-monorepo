@@ -3,9 +3,43 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/design-system/src",
   "projectType": "library",
-  "tags": [],
+  "prefix": "ds",
+  "tags": ["type:ui", "scope:shared"],
   "// targets": "to see all targets run: nx show project design-system --web",
   "targets": {
+    "build": {
+      "executor": "@angular/build:ng-packagr",
+      "outputs": ["{workspaceRoot}/dist/libs/design-system/package"],
+      "cache": true,
+      "inputs": ["production", "^production"],
+      "defaultConfiguration": "production",
+      "options": {
+        "project": "libs/design-system/ng-package.json"
+      },
+      "configurations": {
+        "production": {
+          "tsConfig": "libs/design-system/tsconfig.lib.prod.json"
+        },
+        "development": {
+          "tsConfig": "libs/design-system/tsconfig.lib.json"
+        }
+      }
+    },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "buildTarget": "design-system:build",
+        "tsConfig": "libs/design-system/tsconfig.spec.json",
+        "setupFiles": ["libs/design-system/src/test-setup.ts"],
+        "watch": false
+      },
+      "configurations": {
+        "ci": {
+          "coverage": true,
+          "coverageReporters": ["text-summary", "lcov"]
+        }
+      }
+    },
     "build-styles": {
       "executor": "nx:run-commands",
       "options": {

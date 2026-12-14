@@ -2,7 +2,8 @@
 @import "tailwindcss-primeui";
 
 /* Configure source paths to scan application files for utility generation */
-@source "../../../../../apps/admin-dashboard/src/**/*.{html,ts}";
+@source "../../../../apps/admin-dashboard/src/**/*.{html,ts}";
+@source "../lib/**/*.{html,ts}";
 
 @theme {
   --font-sans: "Inter", sans-serif;

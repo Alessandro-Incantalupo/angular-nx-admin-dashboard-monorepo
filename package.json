@@ -99,6 +99,7 @@
     "jsdom": "^26.1.0",
     "jsonc-eslint-parser": "^2.4.1",
     "lint-staged": "^16.2.7",
+    "ng-packagr": "~22.2.6",
     "nx": "24.0.6",
     "prettier": "3.6.2",
     "prettier-eslint": "^16.4.2",
