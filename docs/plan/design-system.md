@@ -15,8 +15,8 @@ PrimeNG stays for the menu chips, the `features/ui/table` demo and the theme pre
 
 ## Steps
 
-- [ ] 1. Library build and tests: ng-packagr build (`@angular/build:ng-packagr`, `package.json` version 0.1.0), Vitest through `@angular/build:unit-test`, scaffold removed, Tailwind scans the library. Check: `nx run-many -t build test lint -p design-system`.
-- [ ] 2. Components with unit tests: button, text field, dialog, data table. Check: `nx test design-system`, `nx lint design-system`.
+- [x] 1. Library build and tests: ng-packagr build (`@angular/build:ng-packagr`, `package.json` version 0.1.0), Vitest through `@angular/build:unit-test`, scaffold removed, Tailwind scans the library. Check: `nx run-many -t build test lint -p design-system`.
+- [x] 2. Components with unit tests: button, text field, dialog, data table. Check: `nx test design-system`, `nx lint design-system`.
 - [ ] 3. App uses them: users page (table, add/edit/delete dialogs, forms), sign-in/sign-up/profile/error buttons; `shared/button` and `shared/prime-ng-table` deleted. Check: `nx run-many -t lint test build -p admin-dashboard`.
 - [ ] 4. Playwright: chromium on its own port, API faked with `page.route` (in-memory users and login), flows: add a user with the keyboard only, delete with confirm (Esc cancels, focus returns), sort and page the table; axe on the users page and on an open dialog. Check: `nx e2e admin-dashboard-e2e`.
 - [ ] 5. README of the library (components, a11y contract, versioning and changelog).
