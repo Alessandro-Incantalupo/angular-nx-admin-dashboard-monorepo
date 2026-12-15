@@ -41,7 +41,9 @@ let nextId = 0;
     }
     <div aria-live="polite">
       @if (invalid()) {
-        <p class="text-destructive text-xs" [id]="errorId">{{ error() }}</p>
+        <p class="text-destructive-text text-xs" [id]="errorId">
+          {{ error() }}
+        </p>
       }
     </div>
   `,

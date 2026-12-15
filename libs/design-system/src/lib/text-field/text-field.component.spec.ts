@@ -165,8 +165,8 @@ describe('TextFieldComponent + InputDirective', () => {
 
     const live = root.querySelector('[aria-live="polite"]') as HTMLElement;
     const errorEl = live.querySelector('p') as HTMLElement;
-    expect(errorEl.textContent).toBe('Enter a valid email');
-    expect(errorEl.classList).toContain('text-destructive');
+    expect(errorEl.textContent?.trim()).toBe('Enter a valid email');
+    expect(errorEl.classList).toContain('text-destructive-text');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     const ids = (input.getAttribute('aria-describedby') as string).split(' ');
     expect(ids).toContain(errorEl.id);
