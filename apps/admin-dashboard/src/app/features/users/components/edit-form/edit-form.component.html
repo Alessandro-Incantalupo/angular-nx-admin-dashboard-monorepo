@@ -1,41 +1,54 @@
 <form
-  class="space-y-4 rounded border border-gray-300 bg-white p-6 shadow-md"
+  *transloco="let t; prefix: 'users'"
+  class="space-y-4"
   [formGroup]="form"
   (ngSubmit)="onSubmit()"
 >
-  <input
-    class="w-full rounded border px-3 py-2 text-black"
-    formControlName="name"
-    placeholder="Name"
-  />
-  <input
-    class="w-full rounded border px-3 py-2"
-    formControlName="email"
-    placeholder="Email"
-    type="email"
-  />
-  <select class="w-full rounded border px-3 py-2" formControlName="role">
-    <option value="user">User</option>
-    <option value="admin">Admin</option>
-    <option value="guest">Guest</option>
-  </select>
-  <select class="w-full rounded border px-3 py-2" formControlName="status">
-    <option value="active">Active</option>
-    <option value="inactive">Inactive</option>
-  </select>
-  <div class="flex gap-2 pt-2">
-    <button
-      type="submit"
-      class="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700"
-    >
-      Save
+  @let nameError = errorKey('name');
+  <ds-text-field
+    required
+    [label]="t('form.name')"
+    [error]="nameError ? t(nameError) : null"
+  >
+    <input
+      dsInput
+      formControlName="name"
+      type="text"
+      [placeholder]="t('form.name-placeholder')"
+    />
+  </ds-text-field>
+  @let emailError = errorKey('email');
+  <ds-text-field
+    required
+    [label]="t('form.email')"
+    [error]="emailError ? t(emailError) : null"
+  >
+    <input
+      dsInput
+      formControlName="email"
+      type="email"
+      [placeholder]="t('form.email-placeholder')"
+    />
+  </ds-text-field>
+  <ds-text-field [label]="t('form.role')">
+    <select dsInput formControlName="role">
+      <option value="user">{{ t('roles.user') }}</option>
+      <option value="admin">{{ t('roles.admin') }}</option>
+      <option value="guest">{{ t('roles.guest') }}</option>
+    </select>
+  </ds-text-field>
+  <ds-text-field [label]="t('form.status')">
+    <select dsInput formControlName="status">
+      <option value="active">{{ t('form.status-active') }}</option>
+      <option value="inactive">{{ t('form.status-inactive') }}</option>
+    </select>
+  </ds-text-field>
+  <div class="flex justify-end gap-2 pt-2">
+    <button dsButton variant="secondary" (click)="onCancel()">
+      {{ t('form.cancel') }}
     </button>
-    <button
-      type="button"
-      class="rounded bg-gray-300 px-4 py-2"
-      (click)="onCancel()"
-    >
-      Cancel
+    <button dsButton type="submit">
+      {{ t('form.save') }}
     </button>
   </div>
 </form>

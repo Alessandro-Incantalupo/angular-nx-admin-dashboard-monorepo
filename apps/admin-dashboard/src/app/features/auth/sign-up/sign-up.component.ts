@@ -13,11 +13,11 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthStore } from '@core/state/auth.store';
 import { SvgIconComponent } from 'angular-svg-icon';
-import { ButtonComponent } from '../../../shared/button/button.component';
+import { ButtonDirective } from '@admin-dashboard-nx-monorepo/design-system';
 
 @Component({
   selector: 'app-sign-up',
-  imports: [SvgIconComponent, RouterLink, ButtonComponent, ReactiveFormsModule],
+  imports: [SvgIconComponent, RouterLink, ButtonDirective, ReactiveFormsModule],
   templateUrl: './sign-up.component.html',
   styles: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,

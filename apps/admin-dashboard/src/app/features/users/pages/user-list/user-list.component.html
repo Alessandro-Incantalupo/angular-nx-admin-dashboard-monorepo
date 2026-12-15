@@ -1,20 +1,14 @@
 <div *transloco="let t">
   <div class="mb-6 flex items-center justify-between">
-    <h1 class="text-primary text-2xl font-bold">
+    <h1 #pageHeading class="text-primary text-2xl font-bold" tabindex="-1">
       {{ t('users.title') }}
     </h1>
     <div class="flex items-center gap-3">
-      <button
-        class="bg-primary hover:bg-primary/90 focus:ring-primary/50 text-color-foreground transform rounded px-6 py-3 font-medium shadow-md transition-transform hover:scale-105 focus:ring-2"
-        type="button"
-        (click)="userStore.resetDemoData()"
-      >
-        ♻️ {{ t('users.reset-demo') }}
+      <button dsButton variant="secondary" (click)="userStore.resetDemoData()">
+        <span aria-hidden="true">♻️</span>
+        {{ t('users.reset-demo') }}
       </button>
-      <a
-        routerLink="stats"
-        class="bg-card text-card-foreground hover:bg-muted border-border flex transform items-center gap-2 rounded border px-6 py-3 font-medium shadow-sm transition-transform hover:scale-105"
-      >
+      <a dsButton variant="secondary" routerLink="stats">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
@@ -22,6 +16,7 @@
           stroke-width="1.5"
           stroke="currentColor"
           class="h-5 w-5"
+          aria-hidden="true"
         >
           <path
             stroke-linecap="round"
@@ -48,94 +43,183 @@
     (whatIsMyRole)="authStore.setRole($event)"
   />
 
-  @if (userStore.usersLoading()) {
+  <!-- The table stays on screen while a page reloads (focus stays where it was); the text only shows before the first load. -->
+  @if (userStore.usersLoading() && !userStore.hasUsers()) {
     <p>{{ t('users.loading') }}</p>
   } @else if (userStore.usersError()) {
     <p class="text-red-500">{{ t('users.error') }}</p>
   } @else {
     @if (userStore.hasUsers()) {
       <div class="flex flex-col">
-        @defer (on viewport) {
-          <app-prime-ng-table
-            [users]="userStore.users()"
-            [roles]="roles"
-            [readOnly]="!authStore.canEdit()"
-            [totalUsers]="userStore.totalItems()"
+        @let columns =
+          [
+            { key: 'name', header: t('users.table.name'), sortable: true },
+            { key: 'email', header: t('users.table.email'), sortable: true },
+            { key: 'role', header: t('users.table.role'), sortable: true },
+            { key: 'status', header: t('users.table.status') },
+            { key: 'actions', header: t('users.table.actions') },
+          ];
+        <div [attr.aria-busy]="userStore.usersLoading() ? 'true' : null">
+          <ds-data-table
+            captionHidden
+            [caption]="t('users.table.caption')"
+            [rows]="userStore.users()"
+            [columns]="columns"
+            [rowKey]="rowKey"
+            [emptyText]="t('users.empty')"
+            [page]="userStore.currentPage()"
             [pageSize]="userStore.pageSize()"
-            [currentPage]="userStore.currentPage()"
-            (editAction)="onEdit($event)"
-            (deleteAction)="onDelete($event)"
-            (saveAction)="onRowEditSave($event)"
-            (saveActionCancel)="onRowEditCancel($event)"
-            (pageChangeAction)="onPageChange($event)"
-          />
-        } @placeholder {
-          <div class="space-y-4">
-            <div class="h-10 w-full animate-pulse rounded bg-gray-200"></div>
-            <div class="h-64 w-full animate-pulse rounded bg-gray-100"></div>
-          </div>
-        }
+            [total]="userStore.totalItems()"
+            [pageSizeOptions]="[5, 10]"
+            [previousLabel]="t('users.table.previous')"
+            [nextLabel]="t('users.table.next')"
+            [pageSizeLabel]="t('users.table.page-size')"
+            [pagerLabel]="t('users.table.pages')"
+            [rangeLabel]="rangeLabel"
+            (pageChange)="onPageChange($event)"
+          >
+            <ng-template dsCell="role" let-row>
+              {{ t('users.roles.' + row.role) }}
+            </ng-template>
+            <ng-template dsCell="status" let-row>
+              {{
+                row.status === 'active'
+                  ? t('users.form.status-active')
+                  : t('users.form.status-inactive')
+              }}
+            </ng-template>
+            <ng-template dsCell="actions" let-row>
+              @if (authStore.canEdit()) {
+                <div class="flex gap-2">
+                  <button
+                    dsButton
+                    variant="secondary"
+                    size="sm"
+                    [attr.aria-label]="
+                      t('users.table.edit-label', { name: row.name })
+                    "
+                    (click)="onEdit(row)"
+                  >
+                    {{ t('users.table.edit') }}
+                  </button>
+                  <button
+                    dsButton
+                    variant="danger"
+                    size="sm"
+                    [attr.aria-label]="
+                      t('users.table.delete-label', { name: row.name })
+                    "
+                    (click)="onDelete(row)"
+                  >
+                    {{ t('users.table.delete') }}
+                  </button>
+                </div>
+              } @else {
+                <span class="text-muted-foreground text-xs">
+                  {{ t('users.table.view-only') }}
+                </span>
+              }
+            </ng-template>
+          </ds-data-table>
+        </div>
 
         <!-- Admin-only form - Only show if authenticated and admin -->
         @if (authStore.canCreate()) {
           <div class="mt-6 flex justify-end">
-            <button
-              class="bg-primary hover:bg-primary/90 focus:ring-primary/50 text-color-foreground transform rounded px-6 py-3 font-medium shadow-md transition-transform hover:scale-105 focus:ring-2 focus:outline-none"
-              (click)="showForm.set(true)"
-            >
-              ➕ {{ t('users.addUser') }}
+            <button dsButton (click)="showForm.set(true)">
+              <span aria-hidden="true">➕</span>
+              {{ t('users.addUser') }}
             </button>
           </div>
 
-          <!-- PrimeNG Dialog -->
-          <p-dialog
-            [header]="t('users.addUserForm')"
-            [visible]="showForm()"
-            [modal]="true"
-            [style]="{ 'max-width': '600px', width: '90vw' }"
-            [draggable]="false"
-            [resizable]="false"
-            [closable]="true"
-            (visibleChange)="showForm.set($event)"
+          <ds-dialog
+            [heading]="t('users.addUserForm')"
+            [closeLabel]="t('users.dialog.close')"
+            [(open)]="showForm"
           >
-            <!-- Toggle Form Type -->
-            <div class="mb-4 flex gap-2">
-              <button
-                class="focus:ring-primary/50 transform rounded px-4 py-2 text-sm font-medium shadow-sm transition-all hover:scale-105 hover:shadow-md focus:ring-2 focus:outline-none"
-                [class.bg-primary]="useSignalForm()"
-                [class.text-white]="useSignalForm()"
-                [class.bg-muted]="!useSignalForm()"
-                (click)="useSignalForm.set(true)"
-              >
-                {{ t('users.form.signal') }}
-              </button>
-              <button
-                class="focus:ring-primary/50 transform rounded px-4 py-2 text-sm font-medium shadow-sm transition-all hover:scale-105 hover:shadow-md focus:ring-2 focus:outline-none"
-                [class.bg-primary]="!useSignalForm()"
-                [class.text-white]="!useSignalForm()"
-                [class.bg-muted]="useSignalForm()"
-                (click)="useSignalForm.set(false)"
-              >
-                {{ t('users.form.reactive') }}
-              </button>
-            </div>
+            @if (showForm()) {
+              <!-- Toggle Form Type -->
+              <div class="mb-4 flex gap-2">
+                <button
+                  dsButton
+                  size="sm"
+                  [variant]="useSignalForm() ? 'primary' : 'secondary'"
+                  [attr.aria-pressed]="useSignalForm()"
+                  (click)="useSignalForm.set(true)"
+                >
+                  {{ t('users.form.signal') }}
+                </button>
+                <button
+                  dsButton
+                  size="sm"
+                  [variant]="useSignalForm() ? 'secondary' : 'primary'"
+                  [attr.aria-pressed]="!useSignalForm()"
+                  (click)="useSignalForm.set(false)"
+                >
+                  {{ t('users.form.reactive') }}
+                </button>
+              </div>
 
-            @if (useSignalForm()) {
-              <app-user-form-signal
-                class="block"
-                (isSubmitted)="showForm.set(false)"
-              />
-            } @else {
-              <app-user-form
-                class="block"
-                (isSubmitted)="showForm.set(false)"
-              />
+              @if (useSignalForm()) {
+                <app-user-form-signal
+                  class="block"
+                  (isSubmitted)="showForm.set(false)"
+                />
+              } @else {
+                <app-user-form
+                  class="block"
+                  (isSubmitted)="showForm.set(false)"
+                />
+              }
             }
-          </p-dialog>
+          </ds-dialog>
         }
       </div>
     } @else {
       <p>{{ t('users.empty') }}</p>
     }
   }
+
+  <ds-dialog
+    [heading]="t('users.edit.title')"
+    [closeLabel]="t('users.dialog.close')"
+    [(open)]="editOpen"
+    (closed)="editingUser.set(null)"
+  >
+    @if (editingUser(); as user) {
+      <app-edit-form
+        [user]="user"
+        (save)="saveEdit($event)"
+        (cancelled)="editOpen.set(false)"
+      />
+    }
+  </ds-dialog>
+
+  <ds-dialog
+    role="alertdialog"
+    [heading]="t('users.delete.title')"
+    [description]="
+      t('users.delete.description', { name: deletingUser()?.name ?? '' })
+    "
+    [closeLabel]="t('users.dialog.close')"
+    [(open)]="deleteOpen"
+    (closed)="onDeleteClosed()"
+  >
+    <div class="flex gap-2" dsDialogActions>
+      <!-- autofocus inside a modal <dialog> only sets its initial focus: the safe choice (Cancel) goes first. -->
+      <!-- eslint-disable @angular-eslint/template/no-autofocus -->
+      <button
+        dsButton
+        variant="secondary"
+        autofocus
+        (click)="deleteOpen.set(false)"
+      >
+        {{ t('users.delete.cancel') }}
+      </button>
+      <!-- eslint-enable @angular-eslint/template/no-autofocus -->
+      <button dsButton variant="danger" (click)="confirmDelete()">
+        {{ t('users.delete.confirm') }}
+      </button>
+    </div>
+  </ds-dialog>
 </div>

@@ -14,14 +14,7 @@
     </div>
 
     <div class="flex justify-center" routerLink="/dashboard">
-      <button
-        app-button
-        full
-        impact="bold"
-        tone="light"
-        shape="rounded"
-        size="medium"
-      >
+      <button dsButton full variant="secondary" size="md">
         <svg-icon
           src="assets/icons/google-logo.svg"
           [svgClass]="'h-6 w-6 mr-2'"
@@ -126,24 +119,14 @@
         >
           I Accept the
         </label>
-        <button
-          app-button
-          impact="none"
-          tone="primary"
-          shape="rounded"
-          size="small"
-        >
-          Terms
-        </button>
+        <button dsButton variant="ghost" size="sm">Terms</button>
       </div>
       <button
         type="submit"
-        app-button
+        dsButton
         full
-        impact="bold"
-        tone="primary"
-        shape="rounded"
-        size="medium"
+        variant="primary"
+        size="md"
         [disabled]="form.invalid"
       >
         Sign up
@@ -154,14 +137,7 @@
       class="text-color-muted-foreground flex items-center justify-center text-sm"
     >
       Already have an Account?
-      <button
-        app-button
-        routerLink="/auth/sign-in"
-        impact="none"
-        tone="primary"
-        shape="rounded"
-        size="small"
-      >
+      <button dsButton routerLink="/auth/sign-in" variant="ghost" size="sm">
         Sign in
       </button>
     </div>

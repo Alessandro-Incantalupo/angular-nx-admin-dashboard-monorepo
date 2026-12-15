@@ -8,7 +8,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '@core/state/auth.store';
 import { ThemeStore } from '@core/state/theme.store';
 import { BreadcrumbComponent } from '../../shared/breadcrumb/breadcrumb.component';
-import { ButtonComponent } from '../../shared/button/button.component';
+import { ButtonDirective } from '@admin-dashboard-nx-monorepo/design-system';
 import { ProfileInfoComponent } from './profile-info/profile-info.component';
 import { ThemeSelectorComponent } from './theme-selector/theme-selector.component';
 
@@ -17,7 +17,7 @@ import { ThemeSelectorComponent } from './theme-selector/theme-selector.componen
   templateUrl: './profile.component.html',
   styles: [],
   imports: [
-    ButtonComponent,
+    ButtonDirective,
     RouterLink,
     BreadcrumbComponent,
     ThemeSelectorComponent,

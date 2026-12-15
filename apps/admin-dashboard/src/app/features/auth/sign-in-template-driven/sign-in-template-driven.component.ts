@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonComponent } from '../../../shared/button/button.component';
+import { ButtonDirective } from '@admin-dashboard-nx-monorepo/design-system';
 
 @Component({
   selector: 'app-sign-in-template-driven',
-  imports: [FormsModule, ButtonComponent],
+  imports: [FormsModule, ButtonDirective],
   templateUrl: './sign-in-template-driven.component.html',
   styles: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,

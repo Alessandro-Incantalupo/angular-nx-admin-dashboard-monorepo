@@ -8,31 +8,75 @@
     "addUserForm": "Add User Form",
     "reset-demo": "Reset Demo Data",
     "abilitiesTitle": "User Abilities",
-
-  "form": {
-    "name-placeholder": "Name",
-    "email-placeholder": "example@example.com",
-    "status-active": "Active",
-    "status-inactive": "Inactive",
-    "signal": "Signals (Experimental)",
-    "reactive": "Reactive",
-    "add-user": "Add User"
-  },
-
-  "login-button": {
-    "user": "👤 Login as User",
-    "admin": "👑 Login as Admin",
-    "user-mobile": "User Login",
-    "admin-mobile": "Admin Login"
-  },
-  "role-selector": {
-      "guest": "Guest",
-      "user": "User",
-      "admin": "Admin"
+    "form": {
+        "name-placeholder": "Name",
+        "email-placeholder": "example@example.com",
+        "status-active": "Active",
+        "status-inactive": "Inactive",
+        "signal": "Signals (Experimental)",
+        "reactive": "Reactive",
+        "add-user": "Add User",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "save": "Save",
+        "cancel": "Cancel",
+        "errors": {
+            "name-required": "Name is required",
+            "email-required": "Email is required",
+            "email-invalid": "Enter a valid email address"
+        }
+    },
+    "login-button": {
+        "user": "👤 Login as User",
+        "admin": "👑 Login as Admin",
+        "user-mobile": "User Login",
+        "admin-mobile": "Admin Login"
+    },
+    "role-selector": {
+        "guest": "Guest",
+        "user": "User",
+        "admin": "Admin"
     },
     "stats": {
-      "user-roles-distribution": "User Roles Distribution",
-      "view-stats": "View Statistics",
-      "title": "User Statistics"
+        "user-roles-distribution": "User Roles Distribution",
+        "view-stats": "View Statistics",
+        "title": "User Statistics"
+    },
+    "table": {
+        "caption": "Users",
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "actions": "Actions",
+        "edit": "Edit",
+        "edit-label": "Edit {{name}}",
+        "delete": "Delete",
+        "delete-label": "Delete {{name}}",
+        "view-only": "View only",
+        "previous": "Previous",
+        "next": "Next",
+        "page-size": "Rows per page",
+        "pages": "User pages",
+        "range": "{{from}}–{{to}} of {{total}}"
+    },
+    "dialog": {
+        "close": "Close"
+    },
+    "edit": {
+        "title": "Edit user"
+    },
+    "delete": {
+        "title": "Delete user?",
+        "description": "{{name}} will be removed. This can't be undone.",
+        "cancel": "Cancel",
+        "confirm": "Delete"
+    },
+    "roles": {
+        "guest": "Guest",
+        "user": "User",
+        "admin": "Admin"
     }
-  }
+}

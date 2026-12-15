@@ -1,39 +1,46 @@
 <ng-container *transloco="let t; prefix: 'users'">
-  <form class="space-y-4" (submit)="onSubmit($event)">
-    <input
-      class="w-full rounded border px-3 py-2"
-      type="text"
-      [formField]="userForm.name"
-      [placeholder]="t('form.name-placeholder')"
-      [class.border-red-500]="
-        userForm.name().touched() && userForm.name().invalid()
-      "
-    />
-    <input
-      class="w-full rounded border px-3 py-2"
-      type="email"
-      [formField]="userForm.email"
-      [placeholder]="t('form.email-placeholder')"
-      [class.border-red-500]="
-        userForm.email().touched() && userForm.email().invalid()
-      "
-    />
-    <select class="w-full rounded border px-3 py-2" [formField]="userForm.role">
-      <option value="user">{{ t('role-selector.user') }}</option>
-      <option value="admin">{{ t('role-selector.admin') }}</option>
-      <option value="guest">{{ t('role-selector.guest') }}</option>
-    </select>
-    <select
-      class="w-full rounded border px-3 py-2"
-      [formField]="userForm.status"
+  <!-- novalidate: the field errors below replace the browser's own bubbles. -->
+  <form class="space-y-4" novalidate (submit)="onSubmit($event)">
+    @let nameError = errorKey(userForm.name);
+    <ds-text-field
+      required
+      [label]="t('form.name')"
+      [error]="nameError ? t(nameError) : null"
     >
-      <option value="active">{{ t('form.status-active') }}</option>
-      <option value="inactive">{{ t('form.status-inactive') }}</option>
-    </select>
-    <button
-      type="submit"
-      class="bg-primary hover:bg-primary/90 rounded px-4 py-2 text-white"
+      <input
+        dsInput
+        type="text"
+        [formField]="userForm.name"
+        [placeholder]="t('form.name-placeholder')"
+      />
+    </ds-text-field>
+    @let emailError = errorKey(userForm.email);
+    <ds-text-field
+      required
+      [label]="t('form.email')"
+      [error]="emailError ? t(emailError) : null"
     >
+      <input
+        dsInput
+        type="email"
+        [formField]="userForm.email"
+        [placeholder]="t('form.email-placeholder')"
+      />
+    </ds-text-field>
+    <ds-text-field [label]="t('form.role')">
+      <select dsInput [formField]="userForm.role">
+        <option value="user">{{ t('roles.user') }}</option>
+        <option value="admin">{{ t('roles.admin') }}</option>
+        <option value="guest">{{ t('roles.guest') }}</option>
+      </select>
+    </ds-text-field>
+    <ds-text-field [label]="t('form.status')">
+      <select dsInput [formField]="userForm.status">
+        <option value="active">{{ t('form.status-active') }}</option>
+        <option value="inactive">{{ t('form.status-inactive') }}</option>
+      </select>
+    </ds-text-field>
+    <button dsButton type="submit">
       {{ t('form.add-user') }}
     </button>
   </form>

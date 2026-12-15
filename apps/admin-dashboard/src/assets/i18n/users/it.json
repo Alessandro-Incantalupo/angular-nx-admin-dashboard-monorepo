@@ -15,16 +15,62 @@
     "status-inactive": "Inattivo",
     "signal": "Signals (Sperimentale)",
     "reactive": "Reattivo",
-    "add-user": "Aggiungi Utente"
+    "add-user": "Aggiungi Utente",
+    "name": "Nome",
+    "email": "Email",
+    "role": "Ruolo",
+    "status": "Stato",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "errors": {
+      "name-required": "Il nome è obbligatorio",
+      "email-required": "L'email è obbligatoria",
+      "email-invalid": "Inserisci un indirizzo email valido"
+    }
   },
   "role-selector": {
-      "guest": "👁️ Guest {{mobile}}",
-      "user": "👤 Utente {{mobile}}",
-      "admin": "👑 Admin {{mobile}}"
-    },
-    "stats": {
-      "user-roles-distribution": "Distribuzione Ruoli Utente",
-      "view-stats": "Vedi Statistiche",
-      "title": "Statistiche Utente"
-    }
+    "guest": "👁️ Guest {{mobile}}",
+    "user": "👤 Utente {{mobile}}",
+    "admin": "👑 Admin {{mobile}}"
+  },
+  "stats": {
+    "user-roles-distribution": "Distribuzione Ruoli Utente",
+    "view-stats": "Vedi Statistiche",
+    "title": "Statistiche Utente"
+  },
+  "table": {
+    "caption": "Utenti",
+    "name": "Nome",
+    "email": "Email",
+    "role": "Ruolo",
+    "status": "Stato",
+    "actions": "Azioni",
+    "edit": "Modifica",
+    "edit-label": "Modifica {{name}}",
+    "delete": "Elimina",
+    "delete-label": "Elimina {{name}}",
+    "view-only": "Solo lettura",
+    "previous": "Precedente",
+    "next": "Successiva",
+    "page-size": "Righe per pagina",
+    "pages": "Pagine utenti",
+    "range": "{{from}}–{{to}} di {{total}}"
+  },
+  "dialog": {
+    "close": "Chiudi"
+  },
+  "edit": {
+    "title": "Modifica utente"
+  },
+  "delete": {
+    "title": "Eliminare l'utente?",
+    "description": "{{name}} verrà eliminato. L'operazione non si può annullare.",
+    "cancel": "Annulla",
+    "confirm": "Elimina"
+  },
+  "roles": {
+    "guest": "Ospite",
+    "user": "Utente",
+    "admin": "Amministratore"
   }
+}

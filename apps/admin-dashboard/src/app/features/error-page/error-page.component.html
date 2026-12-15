@@ -13,25 +13,15 @@
       </p>
       <div class="flex gap-3">
         <!-- <button
-          app-button
-          (buttonClick)="goBack()"
-          impact="light"
-          tone="primary"
-          shape="rounded"
-          size="medium"
+          dsButton
+          variant="secondary"
+          size="md"
           (click)="navigation.navigateBack()"
         >
           Back to Previous Page {{ navigation.getLastUrl() }}
         </button> -->
 
-        <button
-          app-button
-          impact="bold"
-          tone="primary"
-          shape="rounded"
-          size="medium"
-          (buttonClick)="goToHomePage()"
-        >
+        <button dsButton variant="primary" size="md" (click)="goToHomePage()">
           Homepage
         </button>
       </div>

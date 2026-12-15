@@ -15,11 +15,11 @@ import { AuthStore } from '@core/state/auth.store';
 import { SvgIconComponent } from 'angular-svg-icon';
 import { PATHS } from '../../../core/constants/routes';
 import { AuthService } from '../../../core/services/auth.service';
-import { ButtonComponent } from '../../../shared/button/button.component';
+import { ButtonDirective } from '@admin-dashboard-nx-monorepo/design-system';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [SvgIconComponent, RouterLink, ButtonComponent, ReactiveFormsModule],
+  imports: [SvgIconComponent, RouterLink, ButtonDirective, ReactiveFormsModule],
   templateUrl: './sign-in.component.html',
   styles: ``,
   changeDetection: ChangeDetectionStrategy.OnPush,

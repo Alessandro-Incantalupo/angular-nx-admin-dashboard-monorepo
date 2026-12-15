@@ -4,33 +4,46 @@
   [formGroup]="form"
   (ngSubmit)="onSubmit()"
 >
-  <input
-    class="w-full rounded border px-3 py-2"
-    formControlName="name"
-    type="text"
-    [placeholder]="t('form.name-placeholder')"
-    [class.border-red-500]="submitted() && form.get('name')?.invalid"
-  />
-  <input
-    class="w-full rounded border px-3 py-2"
-    formControlName="email"
-    type="email"
-    [placeholder]="t('form.email-placeholder')"
-    [class.border-red-500]="submitted() && form.get('email')?.invalid"
-  />
-  <select class="w-full rounded border px-3 py-2" formControlName="role">
-    <option value="user">{{ t('role-selector.user') }}</option>
-    <option value="admin">{{ t('role-selector.admin') }}</option>
-    <option value="guest">{{ t('role-selector.guest') }}</option>
-  </select>
-  <select class="w-full rounded border px-3 py-2" formControlName="status">
-    <option value="active">{{ t('form.status-active') }}</option>
-    <option value="inactive">{{ t('form.status-inactive') }}</option>
-  </select>
-  <button
-    type="submit"
-    class="bg-primary hover:bg-primary/90 rounded px-4 py-2 text-white"
+  @let nameError = errorKey('name');
+  <ds-text-field
+    required
+    [label]="t('form.name')"
+    [error]="nameError ? t(nameError) : null"
   >
+    <input
+      dsInput
+      formControlName="name"
+      type="text"
+      [placeholder]="t('form.name-placeholder')"
+    />
+  </ds-text-field>
+  @let emailError = errorKey('email');
+  <ds-text-field
+    required
+    [label]="t('form.email')"
+    [error]="emailError ? t(emailError) : null"
+  >
+    <input
+      dsInput
+      formControlName="email"
+      type="email"
+      [placeholder]="t('form.email-placeholder')"
+    />
+  </ds-text-field>
+  <ds-text-field [label]="t('form.role')">
+    <select dsInput formControlName="role">
+      <option value="user">{{ t('roles.user') }}</option>
+      <option value="admin">{{ t('roles.admin') }}</option>
+      <option value="guest">{{ t('roles.guest') }}</option>
+    </select>
+  </ds-text-field>
+  <ds-text-field [label]="t('form.status')">
+    <select dsInput formControlName="status">
+      <option value="active">{{ t('form.status-active') }}</option>
+      <option value="inactive">{{ t('form.status-inactive') }}</option>
+    </select>
+  </ds-text-field>
+  <button dsButton type="submit">
     {{ t('form.add-user') }}
   </button>
 </form>

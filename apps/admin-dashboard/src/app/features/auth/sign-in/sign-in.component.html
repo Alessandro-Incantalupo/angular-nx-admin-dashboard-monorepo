@@ -20,14 +20,7 @@
     }
 
     <div class="flex justify-center" [routerLink]="['../']">
-      <button
-        app-button
-        full
-        impact="bold"
-        tone="light"
-        shape="rounded"
-        size="medium"
-      >
+      <button dsButton full variant="secondary" size="md">
         <svg-icon
           src="assets/icons/google-logo.svg"
           [svgClass]="'h-6 w-6 mr-2'"
@@ -139,11 +132,9 @@
       </div>
 
       <button
-        app-button
-        impact="none"
-        tone="primary"
-        shape="rounded"
-        size="small"
+        dsButton
+        variant="ghost"
+        size="sm"
         [routerLink]="PATHS.FORGOT_PASSWORD"
       >
         Forgot your password?
@@ -152,12 +143,11 @@
 
     <div class="flex w-full justify-center">
       <button
-        app-button
+        dsButton
         full
-        impact="bold"
-        tone="primary"
-        shape="rounded"
-        size="medium"
+        type="submit"
+        variant="primary"
+        size="md"
         class="w-full"
       >
         Sign in
@@ -168,14 +158,7 @@
       class="text-color-muted-foreground flex items-center justify-center text-sm"
     >
       Not a Member yet?
-      <button
-        app-button
-        impact="none"
-        tone="primary"
-        shape="rounded"
-        size="small"
-        [routerLink]="PATHS.SIGN_UP"
-      >
+      <button dsButton variant="ghost" size="sm" [routerLink]="PATHS.SIGN_UP">
         Sign up
       </button>
     </div>

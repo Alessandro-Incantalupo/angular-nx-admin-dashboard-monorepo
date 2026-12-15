@@ -1,23 +1,30 @@
+import {
+  ButtonDirective,
+  CellDefDirective,
+  DataTableComponent,
+  DialogActionsDirective,
+  DialogComponent,
+  PageChange,
+} from '@admin-dashboard-nx-monorepo/design-system';
 import { User } from '@admin-dashboard-nx-monorepo/models';
 import {
   ChangeDetectionStrategy,
   Component,
-  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AuthStore } from '@core/state/auth.store';
+import { EditFormComponent } from '@features/users/components/edit-form/edit-form.component';
 import { RoleSelectorComponent } from '@features/users/components/role-selector/role-selector.component';
 import { UserAbilitiesComponent } from '@features/users/components/user-abilities/user-abilities.component';
 import { UsersStore } from '@features/users/state/user.store';
 
 import { RouterLink } from '@angular/router';
-import { TranslocoDirective } from '@jsverse/transloco';
-import { PrimeNgTableComponent } from '@shared/prime-ng-table/prime-ng-table.component';
+import { TranslocoDirective, TranslocoService } from '@jsverse/transloco';
 import { toast } from 'ngx-sonner';
 
-import { Dialog } from 'primeng/dialog';
-import { PaginatorState } from 'primeng/paginator';
 import { UserFormSignalComponent } from '../../components/user-form-signal/user-form-signal.component';
 import { UserFormComponent } from '../../components/user-form/user-form.component';
 
@@ -27,11 +34,15 @@ import { UserFormComponent } from '../../components/user-form/user-form.componen
     TranslocoDirective,
     UserFormComponent,
     UserFormSignalComponent,
-    PrimeNgTableComponent,
+    EditFormComponent,
     RoleSelectorComponent,
     UserAbilitiesComponent,
-    Dialog,
     RouterLink,
+    ButtonDirective,
+    DataTableComponent,
+    CellDefDirective,
+    DialogComponent,
+    DialogActionsDirective,
   ],
   templateUrl: './user-list.component.html',
   styles: `
@@ -40,15 +51,27 @@ import { UserFormComponent } from '../../components/user-form/user-form.componen
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export default class UserListComponent {
   protected userStore = inject(UsersStore);
   protected authStore = inject(AuthStore);
+  private readonly transloco = inject(TranslocoService);
+
+  private readonly pageHeading =
+    viewChild.required<ElementRef<HTMLHeadingElement>>('pageHeading');
 
   readonly showForm = signal(false);
   readonly useSignalForm = signal(true);
-  clonedUsers: { [s: string]: User } = {};
+
+  /** The user in the edit dialog; the dialog is open while `editOpen` is true. */
+  readonly editingUser = signal<User | null>(null);
+  readonly editOpen = signal(false);
+
+  /** The user in the delete confirmation; `deleteConfirmed` tells Delete from Cancel/Esc once it closes. */
+  readonly deletingUser = signal<User | null>(null);
+  readonly deleteOpen = signal(false);
+  private deleteConfirmed = false;
+
   readonly roles = [
     { label: 'Guest', value: 'guest' },
     { label: 'User', value: 'user' },
@@ -77,6 +100,12 @@ export default class UserListComponent {
   ]);
   readonly activeTab = signal<string>('Tab 1');
 
+  protected readonly rowKey = (user: User) => user.id;
+
+  /** The pager's "1–5 of 12" text, in the active language. */
+  protected readonly rangeLabel = (from: number, to: number, total: number) =>
+    this.transloco.translate('users.table.range', { from, to, total });
+
   quickLogin(userType: 'admin' | 'user') {
     const credentials = this.demoCredentials.find(
       cred => cred.role === userType
@@ -102,10 +131,6 @@ export default class UserListComponent {
     return (editRules[role] ?? editRules.guest)();
   }
 
-  saveEdit(user: User) {
-    this.userStore.updateUser(user);
-  }
-
   onEdit(user: User) {
     if (!this.authStore.canEdit()) {
       toast.error('Unauthorized', {
@@ -113,38 +138,51 @@ export default class UserListComponent {
       });
       return;
     }
-    this.userStore.startEditing(user);
+    this.editingUser.set(user);
+    this.editOpen.set(true);
   }
 
-  onRowEditSave(user: User) {
-    this.userStore.cancelEditing(user);
+  saveEdit(user: User) {
     this.userStore.updateUser(user);
+    this.editOpen.set(false);
   }
 
-  onRowEditCancel({ user }: { user: User; index: number }) {
-    this.userStore.restoreUser(user);
-  }
-
-  onDelete(event: { user: User; index: number }) {
+  onDelete(user: User) {
     if (!this.authStore.canDelete()) {
       toast.error('Unauthorized', {
         description: 'Only admins can delete users.',
       });
       return;
     }
+    this.deleteConfirmed = false;
+    this.deletingUser.set(user);
+    this.deleteOpen.set(true);
+  }
 
-    // Confirmation dialog
-    const confirmed = confirm(
-      `Are you sure you want to delete user "${event.user.name}"?`
-    );
-    if (!confirmed) {
+  confirmDelete() {
+    const user = this.deletingUser();
+    if (user) {
+      this.deleteConfirmed = true;
+      this.userStore.deleteUser(user.id);
+    }
+    this.deleteOpen.set(false);
+  }
+
+  onDeleteClosed() {
+    const user = this.deletingUser();
+    this.deletingUser.set(null);
+    if (!user) return;
+
+    if (!this.deleteConfirmed) {
       toast.info('Delete cancelled', {
-        description: `User "${event.user.name}" was not deleted.`,
+        description: `User "${user.name}" was not deleted.`,
       });
       return;
     }
 
-    this.userStore.deleteUser(event.user.id);
+    // The row (and the Delete button that opened the dialog) goes away, so focus the page heading.
+    // The dialog moves focus back to its opener right after `(closed)`: wait for that to happen first.
+    setTimeout(() => this.pageHeading().nativeElement.focus());
   }
 
   toggleForm() {
@@ -157,7 +195,7 @@ export default class UserListComponent {
     this.showForm.set(!this.showForm());
   }
 
-  onPageChange(event: PaginatorState) {
-    this.userStore.loadUsers(event);
+  onPageChange({ page, pageSize }: PageChange) {
+    this.userStore.loadUsers({ page, rows: pageSize });
   }
 }
